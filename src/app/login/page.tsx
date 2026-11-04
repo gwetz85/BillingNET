@@ -94,8 +94,8 @@ export default function LoginPage() {
     <div className="min-h-screen flex items-center justify-center bg-slate-50 p-4 sm:p-6">
       <Card className="w-full max-w-sm border-none shadow-2xl overflow-hidden">
         <div className="bg-primary p-6 sm:p-8 text-white text-center space-y-2">
-          <div className="inline-flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-xl bg-white/20 backdrop-blur-sm mb-2">
-            <MTLogo className="size-6 sm:size-8" />
+          <div className="inline-flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-2xl bg-white p-1.5 shadow-md mb-2 overflow-hidden">
+            <img src="/icons/icon-192x192.png" alt="MT Network Logo" className="w-full h-full object-contain" />
           </div>
           <CardTitle className="text-lg sm:text-2xl font-bold uppercase tracking-tight">MTNET SYSTEM APLIKASI</CardTitle>
           <CardDescription className="text-primary-foreground/80 text-[10px] sm:text-sm">

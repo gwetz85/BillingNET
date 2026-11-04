@@ -107,8 +107,8 @@ export function AppSidebar() {
     <Sidebar collapsible="icon">
       <SidebarHeader className="border-b border-white/10 bg-black/10 backdrop-blur-md p-6">
         <div className="flex flex-col items-center justify-center gap-3 w-full text-center">
-          <div className="flex aspect-square size-12 items-center justify-center rounded-2xl bg-white/10 backdrop-blur-md shadow-xl border border-white/20 text-white mx-auto">
-            <MTLogo className="size-8" />
+          <div className="flex aspect-square size-12 items-center justify-center rounded-2xl bg-white p-1 shadow-xl border border-white/20 mx-auto overflow-hidden">
+            <img src="/icons/icon-192x192.png" alt="MT Network Logo" className="w-full h-full object-contain" />
           </div>
           <div className="flex flex-col items-center gap-0.5 leading-none overflow-hidden mx-auto w-full">
             <span className="font-black text-[15px] sm:text-[16px] tracking-tighter uppercase text-white whitespace-nowrap w-full">MTNET SYSTEM APLIKASI</span>
