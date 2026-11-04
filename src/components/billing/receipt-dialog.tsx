@@ -197,9 +197,9 @@ export const Receipt = ({ invoice, customer, packageName, company }: ReceiptProp
         </div>
 
         {/* ================= LOWER SECTION: NOTE & SIGNATURE ================= */}
-        <div style={{ padding: "4px 20px 6px 20px", display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "16px" }}>
-          {/* Kiri: Note & Catatan */}
-          <div style={{ maxWidth: "56%", display: "flex", flexDirection: "column", gap: "8px" }}>
+        <div style={{ padding: "4px 20px 2px 20px", display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "16px" }}>
+          {/* Kiri: Note */}
+          <div style={{ maxWidth: "56%", display: "flex", flexDirection: "column" }}>
             {/* Note Badge Box */}
             <div style={{ border: "2px solid #1665c1", borderRadius: "12px", padding: "7px 10px", display: "flex", alignItems: "center", gap: "10px", backgroundColor: "#ffffff" }}>
               <div style={{ width: "28px", height: "28px", borderRadius: "50%", backgroundColor: "#0b3375", color: "#ffffff", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 900, fontSize: "14px", flexShrink: 0 }}>
@@ -215,14 +215,6 @@ export const Receipt = ({ invoice, customer, packageName, company }: ReceiptProp
                 <p style={{ margin: "2px 0 0 0", color: "#334155" }}>untuk menghindari pemblokiran akses internet anda.</p>
               </div>
             </div>
-
-            {/* Catatan Line */}
-            <div style={{ display: "flex", alignItems: "baseline", gap: "6px", fontSize: "11px" }}>
-              <span style={{ fontWeight: 700, color: "#0f172a", flexShrink: 0 }}>Catatan:</span>
-              <span style={{ borderBottom: "1px solid #475569", flex: 1, fontWeight: 600, color: "#334155", paddingBottom: "2px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                {invoice?.notes || `Tagihan Internet Periode ${periodText} - Paket ${packageName}`}
-              </span>
-            </div>
           </div>
 
           {/* Kanan: Tanggal & Kasir */}
@@ -237,12 +229,6 @@ export const Receipt = ({ invoice, customer, packageName, company }: ReceiptProp
             <p style={{ fontWeight: 700, fontSize: "12px", color: "#0f172a", margin: "4px 0 0 0" }}>
               Penerima / Kasir
             </p>
-
-            <div style={{ marginTop: "32px", fontWeight: 700, fontSize: "12px", color: "#1e293b" }}>
-              (&nbsp;<span style={{ display: "inline-block", minWidth: "120px", borderBottom: "1px solid #475569", textAlign: "center", fontWeight: 700, color: "#334155" }}>
-                {company?.cashierName || "MT NETWORK"}
-              </span>&nbsp;)
-            </div>
           </div>
         </div>
       </div>
