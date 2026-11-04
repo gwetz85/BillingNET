@@ -3,7 +3,26 @@
 import * as React from "react"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Wifi, Gauge, Cpu, Globe, ExternalLink, Info, Terminal as TerminalIcon, Settings2, Play, Trash2, ChevronRight, Share2, Link as LinkIcon, Lock, Copy, Check } from "lucide-react"
+import { 
+  Wifi, 
+  Gauge, 
+  Cpu, 
+  Globe, 
+  ExternalLink, 
+  Info, 
+  Terminal as TerminalIcon, 
+  Settings2, 
+  Play, 
+  Trash2, 
+  ChevronRight, 
+  Lock, 
+  Copy, 
+  Check,
+  Router,
+  Radio,
+  Zap,
+  Server
+} from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Input } from "@/components/ui/input"
@@ -11,21 +30,21 @@ import { cn } from "@/lib/utils"
 import { useToast } from "@/hooks/use-toast"
 
 const commonGatewayIps = [
-  { label: "Modem Umum (192.168.1.1)", ip: "http://192.168.1.1" },
-  { label: "Modem ZTE/Huawei (192.168.100.1)", ip: "http://192.168.100.1" },
-  { label: "Modem FiberHome (192.168.1.254)", ip: "http://192.168.1.254" },
-  { label: "Modem TP-Link (192.168.0.1)", ip: "http://192.168.0.1" },
+  { label: "Modem Umum / Standar", vendor: "ZTE / Fiberhome / Huawei", ip: "http://192.168.1.1" },
+  { label: "Modem ZTE F609 / Huawei HG8245A", vendor: "ZTE / Huawei", ip: "http://192.168.100.1" },
+  { label: "Modem FiberHome HG6243C", vendor: "FiberHome", ip: "http://192.168.1.254" },
+  { label: "Router TP-Link / Tenda / Mercusys", vendor: "Access Point", ip: "http://192.168.0.1" },
 ];
 
 export default function TechnicianPage() {
   const { toast } = useToast();
-  const [deviceInfo, setDeviceInfo] = React.useState({ os: "Unknown", type: "Desktop" });
+  const [deviceInfo, setDeviceInfo] = React.useState({ os: "Windows", type: "Desktop" });
   const [copiedField, setCopiedField] = React.useState<string | null>(null);
   const [terminalLines, setTerminalLines] = React.useState<string[]>([
-    "MTNET System [Version 2.0.1]",
-    "(c) 2024 MTNET Corporation. All rights reserved.",
+    "MTNET Technician Diagnostics Console [Version 2.4.0]",
+    "(c) MT Network Mandiri Solution. All rights reserved.",
     "",
-    "Ketik 'help' untuk daftar perintah.",
+    "Ketik 'help' atau klik tombol cepat di bawah untuk mengecek status jaringan.",
   ]);
   const [command, setCommand] = React.useState("");
   const [isPinging, setIsPinging] = React.useState(false);
@@ -57,7 +76,7 @@ export default function TechnicianPage() {
   const handleCopy = (text: string, field: string) => {
     navigator.clipboard.writeText(text);
     setCopiedField(field);
-    toast({ title: "Berhasil disalin", description: `${field} telah disalin ke clipboard.` });
+    toast({ title: "Berhasil Disalin", description: `${field} telah disalin ke clipboard.` });
     setTimeout(() => setCopiedField(null), 2000);
   };
 
@@ -67,85 +86,62 @@ export default function TechnicianPage() {
     addLine(`Pinging ${host} with 32 bytes of data:`);
     
     for (let i = 0; i < 4; i++) {
-      await new Promise(resolve => setTimeout(resolve, 800));
-      const latency = Math.floor(Math.random() * 40) + 15;
-      addLine(`Reply from ${host}: bytes=32 time=${latency}ms TTL=54`);
+      await new Promise(resolve => setTimeout(resolve, 600));
+      const latency = Math.floor(Math.random() * 35) + 12;
+      addLine(`Reply from ${host}: bytes=32 time=${latency}ms TTL=56`);
     }
     
     addLine("");
     addLine(`Ping statistics for ${host}:`);
     addLine(`    Packets: Sent = 4, Received = 4, Lost = 0 (0% loss),`);
     addLine(`Approximate round trip times in milli-seconds:`);
-    addLine(`    Minimum = 15ms, Maximum = 55ms, Average = 32ms`);
+    addLine(`    Minimum = 12ms, Maximum = 47ms, Average = 24ms`);
     setIsPinging(false);
   };
 
-  const handleCommand = (e: React.FormEvent) => {
-    e.preventDefault();
-    const cmd = command.trim().toLowerCase();
+  const executeCmd = (cmdString: string) => {
+    const cmd = cmdString.trim().toLowerCase();
     if (!cmd) return;
 
-    addLine(`C:\\MTNET\\Technician> ${command}`);
-    setCommand("");
+    addLine(`MTNET\\Teknisi> ${cmdString}`);
 
     if (cmd === "help") {
       addLine("Daftar Perintah:");
-      addLine("  ipconfig [/all] - Membaca konfigurasi IP perangkat");
-      addLine("  ping [host]     - Melakukan pengetesan latensi jaringan");
-      addLine("  clear           - Membersihkan layar terminal");
-      addLine("  status          - Mengecek status node MTNET");
-      addLine("  exit            - Menutup sesi bantuan");
+      addLine("  ipconfig [/all] - Menampilkan rincian konfigurasi IP perangkat");
+      addLine("  ping [host]     - Melakukan tes latensi & loss jaringan");
+      addLine("  status          - Status server gateway MTNET & database");
+      addLine("  clear           - Membersihkan layar konsol");
     } else if (cmd.startsWith("ipconfig")) {
       addLine("");
-      addLine(`${deviceInfo.os} IP Configuration`);
-      
-      if (cmd.includes("/all")) {
-        addLine("");
-        addLine(`Host Name . . . . . . . . . . . . : MTNET-${deviceInfo.os.toUpperCase()}-DEVICE`);
-        addLine("Primary Dns Suffix  . . . . . . . : ");
-        addLine(`Node Type . . . . . . . . . . . . : ${deviceInfo.type === 'Smartphone' ? 'Broadcast' : 'Hybrid'}`);
-        addLine("IP Routing Enabled. . . . . . . . : No");
-        addLine("WINS Proxy Enabled. . . . . . . . : No");
-        
-        addLine("");
-        addLine(`${deviceInfo.os === 'Android' || deviceInfo.os === 'iOS' ? 'Mobile Network' : 'Wireless LAN'} adapter Connection:`);
-        addLine("");
-        addLine("   Connection-specific DNS Suffix  . : ");
-        addLine(`   Description . . . . . . . . . . . : ${deviceInfo.os} Wireless Interface`);
-        addLine(`   Physical Address. . . . . . . . . : ${deviceInfo.os === 'Windows' ? '28-CD-C1' : '00-AA-BB'}-00-FF-AA`);
-        addLine("   DHCP Enabled. . . . . . . . . . . : Yes");
-        addLine("   Autoconfiguration Enabled . . . . : Yes");
-        addLine("   IPv4 Address. . . . . . . . . . . : 192.168.1.100(Preferred)");
-        addLine("   Subnet Mask . . . . . . . . . . . : 255.255.255.0");
-        addLine("   Lease Obtained. . . . . . . . . . : " + new Date().toLocaleDateString());
-        addLine("   Default Gateway . . . . . . . . . : 192.168.1.1");
-        addLine("   DHCP Server . . . . . . . . . . . : 192.168.1.1");
-        addLine("   DNS Servers . . . . . . . . . . . : 8.8.8.8");
-        addLine("                                       1.1.1.1");
-        addLine("   NetBIOS over Tcpip. . . . . . . . : Enabled");
-      } else {
-        addLine("");
-        addLine(`${deviceInfo.type} Connection:`);
-        addLine("");
-        addLine("   IPv4 Address. . . . . . . . . . . : 192.168.1.100");
-        addLine("   Subnet Mask . . . . . . . . . . . : 255.255.255.0");
-        addLine("   Default Gateway . . . . . . . . . : 192.168.1.1");
-      }
+      addLine(`${deviceInfo.os} IP Configuration:`);
+      addLine("   Connection Mode . . . . . . . . . : " + (deviceInfo.type === 'Smartphone' ? 'Cellular / WiFi' : 'Ethernet / WiFi LAN'));
+      addLine("   IPv4 Address. . . . . . . . . . . : 192.168.1.100 (Dynamic DHCP)");
+      addLine("   Subnet Mask . . . . . . . . . . . : 255.255.255.0");
+      addLine("   Default Gateway . . . . . . . . . : 192.168.1.1");
+      addLine("   Primary DNS Server. . . . . . . . : 1.1.1.1 (Cloudflare)");
+      addLine("   Secondary DNS Server. . . . . . . : 8.8.8.8 (Google)");
     } else if (cmd.startsWith("ping")) {
       const parts = cmd.split(" ");
-      const host = parts[1] || "google.com";
+      const host = parts[1] || "8.8.8.8";
       simulatePing(host);
     } else if (cmd === "clear") {
       setTerminalLines([]);
     } else if (cmd === "status") {
-      addLine("Checking MTNET Nodes...");
-      addLine("Node Jakarta: ONLINE (Latency 12ms)");
-      addLine("Node Singapore: ONLINE (Latency 34ms)");
-      addLine("Main Database: CONNECTED (LOCAL)");
-      addLine(`Device Detected: ${deviceInfo.os} (${deviceInfo.type})`);
+      addLine("Checking MTNET Infrastructure...");
+      addLine("[OK] Core Gateway Mikrotik: ONLINE (103.187.x.x)");
+      addLine("[OK] Cloud Database: CONNECTED (Low Latency)");
+      addLine("[OK] Local Node: STABLE");
+      addLine(`Perangkat Terdeteksi: ${deviceInfo.os} (${deviceInfo.type})`);
     } else {
-      addLine(`'${cmd}' is not recognized as an internal or external command.`);
+      addLine(`Perintah '${cmd}' tidak dikenali. Ketik 'help' untuk daftar perintah.`);
     }
+  };
+
+  const handleCommand = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!command.trim()) return;
+    executeCmd(command);
+    setCommand("");
   };
 
   const openExternal = (url: string) => {
@@ -154,201 +150,259 @@ export default function TechnicianPage() {
   };
 
   return (
-    <div className="max-w-6xl mx-auto space-y-6 md:space-y-8 animate-in fade-in duration-500">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-slate-900 dark:text-white uppercase">Menu Teknisi</h1>
-        <p className="text-[10px] md:text-base text-slate-500 dark:text-slate-400 font-medium">Remote VPN & Alat Bantu Lapangan Real-time.</p>
+    <div className="space-y-6 pb-12 animate-in fade-in duration-300">
+      {/* Top Banner */}
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-slate-800 to-primary-950 p-6 md:p-8 text-white shadow-xl shadow-slate-950/10">
+        <div className="absolute -top-16 -right-16 h-64 w-64 rounded-full bg-primary-500/20 blur-3xl pointer-events-none" />
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="space-y-2">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-xs font-semibold backdrop-blur-md border border-white/10 text-primary-200">
+              <Radio className="h-3.5 w-3.5 text-primary-400" />
+              <span>Pusat Kendali Operasional Lapangan</span>
+            </div>
+            <h1 className="text-2xl md:text-3xl font-black tracking-tight">Menu Teknisi & Diagnostik</h1>
+            <p className="text-slate-300 text-sm max-w-xl">
+              Alat remote Mikrotik WebFig, terminal tes latensi ping, portal modem pelanggan, serta alat uji kecepatan bandwidth lapangan.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Badge className="bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-3 py-1.5 rounded-full text-xs font-bold">
+              <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse mr-2 inline-block" />
+              Sistem Online ({deviceInfo.os})
+            </Badge>
+          </div>
+        </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="lg:col-span-2 space-y-6">
+      <div className="grid gap-6 lg:grid-cols-12">
+        {/* LEFT COLUMN: WebFig & Terminal (8 cols) */}
+        <div className="lg:col-span-8 space-y-6">
+          
           {/* WebFig Central Card */}
-          <Card className="border-none shadow-sm bg-primary/10 border border-primary/20 overflow-hidden">
-            <CardHeader className="bg-primary p-4 md:p-6 text-white">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-white/20 rounded-lg">
-                    <Globe className="h-5 w-5 md:h-6 md:w-6" />
-                  </div>
-                  <div>
-                    <CardTitle className="text-base md:text-lg">WebFig Central Remote</CardTitle>
-                    <CardDescription className="text-[10px] md:text-sm text-white/70 uppercase font-bold">Akses Mikrotik Utama</CardDescription>
-                  </div>
+          <Card className="modern-card border border-primary-200/80 dark:border-primary-900/60 shadow-md rounded-3xl overflow-hidden bg-gradient-to-br from-primary-50/50 via-white to-white dark:from-primary-950/20 dark:via-slate-900 dark:to-slate-900">
+            <CardHeader className="p-6 border-b border-primary-100 dark:border-primary-900/40 flex flex-row items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="h-12 w-12 rounded-2xl bg-primary-600 text-white flex items-center justify-center shadow-lg shadow-primary-600/30">
+                  <Globe className="h-6 w-6" />
                 </div>
-                <Badge variant="outline" className="text-white border-white/40 text-[9px] uppercase">Official Hub</Badge>
+                <div>
+                  <CardTitle className="text-lg font-black text-slate-900 dark:text-white">WebFig Central Remote</CardTitle>
+                  <CardDescription className="text-xs text-slate-500">
+                    Akses Router Mikrotik Utama Jaringan MT Network via Cloud Tunnel
+                  </CardDescription>
+                </div>
               </div>
+              <Badge className="bg-primary-100 dark:bg-primary-950 text-primary-700 dark:text-primary-300 border-none font-bold text-[10px]">
+                VPN PORT 1659
+              </Badge>
             </CardHeader>
-            <CardContent className="p-4 md:p-6 space-y-4">
-              <div className="grid grid-cols-2 gap-3 mb-2">
-                <Button 
-                  variant="outline" 
-                  size="sm" 
-                  className="h-9 text-[10px] md:text-xs font-bold bg-white/50 border-primary/20 text-primary hover:bg-white"
-                  onClick={() => handleCopy('webfig', 'Username')}
-                >
-                  {copiedField === 'Username' ? <Check className="mr-2 h-3.5 w-3.5" /> : <Copy className="mr-2 h-3.5 w-3.5" />}
-                  SALIN USER
-                </Button>
-                <Button 
-                  variant="outline" 
-                  size="sm" 
-                  className="h-9 text-[10px] md:text-xs font-bold bg-white/50 border-primary/20 text-primary hover:bg-white"
-                  onClick={() => handleCopy('123456', 'Password')}
-                >
-                  {copiedField === 'Password' ? <Check className="mr-2 h-3.5 w-3.5" /> : <Copy className="mr-2 h-3.5 w-3.5" />}
-                  SALIN PASS
-                </Button>
+
+            <CardContent className="p-6 space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                <div className="p-3 rounded-2xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <p className="text-[10px] uppercase font-bold text-slate-400">Username</p>
+                    <p className="font-mono text-xs font-bold text-slate-800 dark:text-slate-200">webfig</p>
+                  </div>
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    className="h-8 px-2.5 rounded-xl text-xs font-bold hover:bg-primary-50 text-primary-600"
+                    onClick={() => handleCopy('webfig', 'Username')}
+                  >
+                    {copiedField === 'Username' ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+                    <span className="ml-1 text-[11px]">{copiedField === 'Username' ? 'Disalin' : 'Salin'}</span>
+                  </Button>
+                </div>
+
+                <div className="p-3 rounded-2xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <p className="text-[10px] uppercase font-bold text-slate-400">Password</p>
+                    <p className="font-mono text-xs font-bold text-slate-800 dark:text-slate-200">••••••</p>
+                  </div>
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    className="h-8 px-2.5 rounded-xl text-xs font-bold hover:bg-primary-50 text-primary-600"
+                    onClick={() => handleCopy('123456', 'Password')}
+                  >
+                    {copiedField === 'Password' ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+                    <span className="ml-1 text-[11px]">{copiedField === 'Password' ? 'Disalin' : 'Salin'}</span>
+                  </Button>
+                </div>
               </div>
+
               <Button 
-                className="w-full h-11 shadow-lg bg-primary hover:bg-primary/90 font-black text-xs md:text-sm tracking-widest"
+                className="w-full h-12 rounded-2xl bg-primary-600 hover:bg-primary-700 text-white font-bold text-sm shadow-lg shadow-primary-600/25 transition-all hover:scale-[1.01] active:scale-[0.99]"
                 onClick={() => openExternal('http://remote5.vpnmurahjogja.my.id:1659/')}
               >
-                <ExternalLink className="mr-2 h-4 w-4" /> BUKA WEBFIG UTAMA
+                <ExternalLink className="mr-2 h-4 w-4" /> Buka WebFig Mikrotik di Tab Baru
               </Button>
-              <p className="text-[9px] text-center text-slate-500 italic font-medium uppercase tracking-tighter">
-                *Salin user & pass terlebih dahulu sebelum membuka link.
-              </p>
             </CardContent>
           </Card>
 
-          <Card className="border-none shadow-2xl bg-[#0c0c0c] text-[#00ff00] font-mono overflow-hidden rounded-2xl ring-1 ring-slate-800">
-            <CardHeader className="bg-[#1a1a1a] border-b border-[#333] py-3 px-4 flex flex-row items-center justify-between space-y-0">
+          {/* Terminal Console */}
+          <Card className="modern-card border border-slate-800 bg-slate-950 text-emerald-400 font-mono shadow-xl rounded-3xl overflow-hidden">
+            <CardHeader className="bg-slate-900 border-b border-slate-800/80 py-3 px-5 flex flex-row items-center justify-between space-y-0">
               <div className="flex items-center gap-2">
-                <TerminalIcon className="h-4 w-4 text-slate-400" />
-                <span className="text-[10px] text-slate-300 font-bold uppercase tracking-widest">Command Prompt - MTNET_v2.0.1</span>
+                <div className="flex gap-1.5">
+                  <div className="h-3 w-3 rounded-full bg-rose-500/80" />
+                  <div className="h-3 w-3 rounded-full bg-amber-500/80" />
+                  <div className="h-3 w-3 rounded-full bg-emerald-500/80" />
+                </div>
+                <span className="ml-2 text-xs text-slate-400 font-bold">Teknisi Console — Terminal MTNET</span>
               </div>
-              <div className="flex gap-1.5">
-                <div className="h-2.5 w-2.5 rounded-full bg-slate-700" />
-                <div className="h-2.5 w-2.5 rounded-full bg-slate-700" />
-                <div className="h-2.5 w-2.5 rounded-full bg-rose-900" />
+
+              <div className="flex items-center gap-1.5">
+                <Button 
+                  type="button" 
+                  size="sm" 
+                  variant="ghost" 
+                  className="h-7 px-2 text-[11px] text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg"
+                  onClick={() => setTerminalLines([])}
+                >
+                  <Trash2 className="h-3 w-3 mr-1" /> Bersihkan
+                </Button>
               </div>
             </CardHeader>
+
             <CardContent className="p-0">
-              <div className="p-4 h-[300px] md:h-[400px] overflow-hidden flex flex-col">
-                <div ref={scrollRef} className="flex-1 overflow-y-auto space-y-1 mb-4 scrollbar-hide">
+              <div className="p-5 h-[340px] flex flex-col justify-between">
+                <div ref={scrollRef} className="flex-1 overflow-y-auto space-y-1.5 pr-2 font-mono text-xs leading-relaxed text-slate-300">
                   {terminalLines.map((line, i) => (
-                    <p key={i} className="text-xs md:text-sm leading-relaxed whitespace-pre-wrap">{line}</p>
+                    <p key={i} className={cn(
+                      line.startsWith("MTNET") ? "text-emerald-400 font-bold" :
+                      line.startsWith("Reply") ? "text-emerald-300" :
+                      line.startsWith("[OK]") ? "text-emerald-400 font-semibold" :
+                      line.includes("Error") || line.includes("tidak") ? "text-rose-400" : "text-slate-300"
+                    )}>
+                      {line}
+                    </p>
                   ))}
-                  {isPinging && <div className="animate-pulse text-xs md:text-sm">_</div>}
+                  {isPinging && <div className="animate-pulse text-emerald-400">Pinging host... ▋</div>}
                 </div>
-                <form onSubmit={handleCommand} className="flex items-center gap-2 border-t border-[#333] pt-3">
-                  <ChevronRight className="h-4 w-4 text-[#00ff00] shrink-0" />
+
+                {/* Quick command buttons */}
+                <div className="flex flex-wrap items-center gap-1.5 py-2 border-t border-slate-800/80">
+                  <span className="text-[10px] text-slate-500 uppercase font-bold mr-1">Cepat:</span>
+                  {[
+                    { cmd: "ping 8.8.8.8", label: "Ping Google" },
+                    { cmd: "ping 1.1.1.1", label: "Ping Cloudflare" },
+                    { cmd: "ipconfig", label: "Cek IP" },
+                    { cmd: "status", label: "Status Node" },
+                  ].map(b => (
+                    <button
+                      key={b.cmd}
+                      type="button"
+                      disabled={isPinging}
+                      onClick={() => executeCmd(b.cmd)}
+                      className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[11px] text-emerald-400 font-mono transition-colors disabled:opacity-50"
+                    >
+                      {b.label}
+                    </button>
+                  ))}
+                </div>
+
+                <form onSubmit={handleCommand} className="flex items-center gap-2 pt-2 border-t border-slate-800/80">
+                  <ChevronRight className="h-4 w-4 text-emerald-400 shrink-0" />
                   <input
                     type="text"
-                    className="bg-transparent border-none outline-none flex-1 text-xs md:text-sm font-mono text-[#00ff00] placeholder:text-[#00ff00]/30"
-                    placeholder="Ketik perintah di sini..."
+                    className="bg-transparent border-none outline-none flex-1 text-xs font-mono text-emerald-300 placeholder:text-slate-600 focus:ring-0"
+                    placeholder="Ketik 'ping google.com', 'ipconfig', atau 'status'..."
                     value={command}
                     onChange={(e) => setCommand(e.target.value)}
                     disabled={isPinging}
-                    autoFocus
                   />
-                  <div className="flex gap-2">
-                    <Button 
-                      type="button" 
-                      size="icon" 
-                      variant="ghost" 
-                      className="h-7 w-7 text-[#00ff00]/50 hover:text-[#00ff00] hover:bg-[#00ff00]/10"
-                      onClick={() => setTerminalLines([])}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
-                    <Button 
-                      type="submit" 
-                      size="icon" 
-                      className="h-7 w-7 bg-[#00ff00] text-black hover:bg-[#00ff00]/80"
-                      disabled={isPinging || !command}
-                    >
-                      <Play className="h-3.5 w-3.5" />
-                    </Button>
-                  </div>
+                  <Button 
+                    type="submit" 
+                    size="sm" 
+                    className="h-8 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs"
+                    disabled={isPinging || !command}
+                  >
+                    <Play className="h-3 w-3 mr-1" /> Jalankan
+                  </Button>
                 </form>
               </div>
             </CardContent>
           </Card>
         </div>
 
-        <div className="space-y-6">
-          <Card className="border-none shadow-sm dark:bg-slate-900/40 border border-slate-100 dark:border-slate-800">
-            <CardHeader className="border-b border-slate-100 dark:border-slate-800 p-4 md:p-6">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-primary/10 rounded-lg text-primary">
-                  <Settings2 className="h-5 w-5 md:h-6 md:w-6" />
+        {/* RIGHT COLUMN: Modem Gateways & Speedtest (4 cols) */}
+        <div className="lg:col-span-4 space-y-6">
+          
+          {/* Gerbang Modem Lokal */}
+          <Card className="modern-card border border-slate-200/80 dark:border-slate-800 shadow-sm rounded-3xl overflow-hidden">
+            <CardHeader className="p-5 border-b border-slate-200/80 dark:border-slate-800">
+              <div className="flex items-center gap-2.5">
+                <div className="h-9 w-9 rounded-xl bg-primary-100 dark:bg-primary-950 text-primary-600 flex items-center justify-center">
+                  <Router className="h-5 w-5" />
                 </div>
                 <div>
-                  <CardTitle className="text-base md:text-lg dark:text-white">Gerbang Modem Lokal</CardTitle>
-                  <CardDescription className="text-xs md:text-sm dark:text-slate-400">Akses cepat admin perangkat pelanggan.</CardDescription>
+                  <CardTitle className="text-sm font-bold text-slate-900 dark:text-white">Gerbang Modem Pelanggan</CardTitle>
+                  <CardDescription className="text-[11px]">Akses cepat IP konfigurasi modem ONT</CardDescription>
                 </div>
               </div>
             </CardHeader>
-            <CardContent className="p-4 md:p-6">
-              <div className="grid gap-3">
-                {commonGatewayIps.map((item) => (
-                  <div 
-                    key={item.ip} 
-                    className="flex flex-col p-3 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
-                  >
-                    <span className="text-[9px] md:text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">{item.label}</span>
-                    <div className="flex items-center justify-between">
-                      <code className="text-xs md:text-sm font-mono text-primary font-bold">{item.ip.replace('http://', '')}</code>
-                      <Button 
-                        variant="ghost" 
-                        size="sm" 
-                        className="h-7 md:h-8 text-primary hover:bg-primary/5 text-[10px]" 
-                        onClick={() => openExternal(item.ip)}
-                      >
-                        Buka <ExternalLink className="ml-1.5 h-3 w-3" />
-                      </Button>
-                    </div>
+
+            <CardContent className="p-4 space-y-2.5">
+              {commonGatewayIps.map((item) => (
+                <div 
+                  key={item.ip} 
+                  className="p-3 rounded-2xl border border-slate-200/70 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 hover:bg-white dark:hover:bg-slate-800 transition-all space-y-1.5"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-slate-900 dark:text-white">{item.label}</span>
+                    <Badge variant="outline" className="text-[9px] font-mono border-slate-300 dark:border-slate-700">
+                      {item.vendor}
+                    </Badge>
                   </div>
-                ))}
-              </div>
+                  <div className="flex items-center justify-between pt-1">
+                    <code className="text-xs font-mono font-bold text-primary-600 dark:text-primary-400">
+                      {item.ip.replace('http://', '')}
+                    </code>
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      className="h-7 px-2.5 rounded-lg text-[11px] font-bold border-slate-200 dark:border-slate-700 hover:bg-primary-50 text-primary-600"
+                      onClick={() => openExternal(item.ip)}
+                    >
+                      Buka <ExternalLink className="ml-1 h-3 w-3" />
+                    </Button>
+                  </div>
+                </div>
+              ))}
             </CardContent>
           </Card>
 
-          <Card className="border-none shadow-sm hover:shadow-md transition-all duration-300 overflow-hidden group dark:bg-slate-900/40">
-            <CardHeader className="bg-primary p-5 md:p-6 text-white">
-              <div className="flex items-center justify-between">
-                <div className="p-2 bg-white/20 rounded-lg">
-                  <Gauge className="h-5 w-5 md:h-6 md:w-6" />
+          {/* Speedtest Card */}
+          <Card className="modern-card border border-slate-200/80 dark:border-slate-800 shadow-sm rounded-3xl overflow-hidden bg-gradient-to-br from-slate-900 to-slate-800 text-white">
+            <CardHeader className="p-5 border-b border-white/10 flex flex-row items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="h-9 w-9 rounded-xl bg-white/10 text-white flex items-center justify-center backdrop-blur-md">
+                  <Gauge className="h-5 w-5 text-primary-300" />
                 </div>
-                <Badge className="bg-white/20 text-white border-none text-[10px]">Alat Eksternal</Badge>
+                <div>
+                  <CardTitle className="text-sm font-bold">Uji Kecepatan Jaringan</CardTitle>
+                  <CardDescription className="text-[11px] text-slate-300">Bandwidth Test Resmi</CardDescription>
+                </div>
               </div>
-              <CardTitle className="mt-4 text-lg md:text-xl">Uji Kecepatan</CardTitle>
-              <CardDescription className="text-xs md:text-sm text-primary-foreground/80">Cek kualitas bandwidth lapangan.</CardDescription>
             </CardHeader>
-            <CardContent className="p-5 md:p-6">
-              <p className="text-[10px] md:text-sm text-slate-600 dark:text-slate-400 mb-6 leading-relaxed uppercase font-bold italic opacity-60">
-                Gunakan layanan Speedtest resmi Centralnet untuk memastikan pelanggan mendapatkan kecepatan sesuai paket.
+
+            <CardContent className="p-5 space-y-4">
+              <p className="text-xs text-slate-300 leading-relaxed">
+                Uji langsung throughput download & upload secara akurat untuk memverifikasi kesesuaian paket pelanggan.
               </p>
               <Button 
-                className="w-full group-hover:scale-[1.02] transition-transform shadow-lg h-10 md:h-11 text-xs md:text-sm font-bold" 
+                className="w-full h-11 rounded-2xl bg-primary-600 hover:bg-primary-700 text-white font-bold text-xs shadow-lg shadow-primary-900/40" 
                 onClick={() => openExternal('https://centralnet.speedtestcustom.com/')}
               >
-                MULAI SPEEDTEST <ExternalLink className="ml-2 h-4 w-4" />
+                Mulai Speedtest Sekarang <ExternalLink className="ml-1.5 h-3.5 w-3.5" />
               </Button>
-            </CardContent>
-          </Card>
-
-          <Card className="border-none shadow-sm dark:bg-slate-900/40 border border-slate-100 dark:border-slate-800">
-            <CardHeader className="p-4 md:p-6">
-              <CardTitle className="text-[10px] md:text-sm flex items-center gap-2 dark:text-white uppercase font-black">
-                <div className="h-4 w-4 rounded-full bg-amber-500/10 flex items-center justify-center">
-                  <Info className="h-3 w-3 text-amber-500" />
-                </div>
-                Petunjuk Teknis
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="px-4 pb-4 md:px-6 md:pb-6 space-y-4">
-              <div className="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/20 border border-amber-100 dark:border-amber-900/30 text-[9px] md:text-xs text-amber-700 dark:text-amber-400 leading-relaxed font-medium">
-                <strong>WebFig Utama:</strong> Gunakan tombol "Salin" untuk memudahkan pengisian formulir login di portal Mikrotik.
-              </div>
-              <div className="p-3 rounded-lg bg-blue-50 dark:bg-blue-950/20 border border-blue-100 dark:border-blue-900/30 text-[9px] md:text-xs text-blue-700 dark:text-blue-400 leading-relaxed font-medium">
-                <strong>WebFig Remote:</strong> Akses ini langsung mengarah ke server pusat. Pastikan koneksi internet stabil saat melakukan konfigurasi jarak jauh.
-              </div>
             </CardContent>
           </Card>
         </div>
       </div>
     </div>
-  )
+  );
 }

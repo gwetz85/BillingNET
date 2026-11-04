@@ -17,9 +17,11 @@ import {
   RefreshCw, 
   Undo2, 
   MessageCircle, 
-  ChevronRight,
-  Filter,
-  Layers
+  Clock,
+  CheckCheck,
+  TrendingUp,
+  CreditCard,
+  User
 } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import { Badge } from "@/components/ui/badge"
@@ -43,7 +45,6 @@ export default function BillingPage() {
   const [activeInvoice, setActiveInvoice] = React.useState<any | null>(null);
 
   const [limitCount, setLimitCount] = React.useState(50);
-  const [isSearchingLocally, setIsSearchingLocally] = React.useState(false);
 
   // Queries
   const invoicesQuery = useMemoFirebase(() => {
@@ -68,27 +69,28 @@ export default function BillingPage() {
   }, [db, user]);
   const { data: packages } = useCollection(packagesQuery);
 
-    // Efficient Customer Lookup Map
-    const customerMap = React.useMemo(() => {
-      const map = new Map();
-      if (customers && Array.isArray(customers)) {
-        customers.forEach(c => {
-          if (c && c.id) map.set(c.id, c);
-        });
-      }
-      return map;
-    }, [customers]);
-  
-    const stats = React.useMemo(() => {
-      if (!invoices || !Array.isArray(invoices)) return { total: 0, pending: 0, paid: 0, overdue: 0 };
-      
-      return {
-        total: invoices.length,
-        pending: invoices.filter(i => i?.status === 'pending').length,
-        paid: invoices.filter(i => i?.status === 'paid').length,
-        overdue: invoices.filter(i => i?.status === 'overdue').length,
-      };
-    }, [invoices]);
+  // Efficient Customer Lookup Map
+  const customerMap = React.useMemo(() => {
+    const map = new Map();
+    if (customers && Array.isArray(customers)) {
+      customers.forEach(c => {
+        if (c && c.id) map.set(c.id, c);
+      });
+    }
+    return map;
+  }, [customers]);
+
+  const stats = React.useMemo(() => {
+    if (!invoices || !Array.isArray(invoices)) return { total: 0, pending: 0, paid: 0, overdue: 0, totalAmount: 0 };
+    
+    return {
+      total: invoices.length,
+      pending: invoices.filter(i => i?.status === 'pending').length,
+      paid: invoices.filter(i => i?.status === 'paid').length,
+      overdue: invoices.filter(i => i?.status === 'overdue').length,
+      totalAmount: invoices.reduce((acc, curr) => acc + (Number(curr?.amount) || 0), 0)
+    };
+  }, [invoices]);
 
   const filteredInvoices = React.useMemo(() => {
     if (!invoices) return [];
@@ -104,7 +106,8 @@ export default function BillingPage() {
         const customer = customerMap.get(inv.customerId);
         return customer?.name?.toLowerCase().includes(s) || 
                inv.billingPeriod?.includes(s) ||
-               customer?.cid?.toLowerCase().includes(s);
+               customer?.cid?.toLowerCase().includes(s) ||
+               customer?.phone?.includes(s);
       });
     }
 
@@ -166,7 +169,10 @@ export default function BillingPage() {
         paymentDate: status === 'paid' ? Date.now() : null,
         updatedAt: Date.now()
       });
-      toast({ title: "Status tagihan diperbarui" });
+      toast({ 
+        title: status === 'paid' ? "Tagihan Ditandai Lunas" : "Status Tagihan Diperbarui",
+        description: "Data sinkron dengan cloud database."
+      });
     } catch (e) {
       toast({ variant: "destructive", title: "Gagal update status" });
     }
@@ -176,16 +182,6 @@ export default function BillingPage() {
     setActiveInvoice(invoice);
     setIsReceiptOpen(true);
   };
-
-  const currentCustomer = React.useMemo(() => {
-    if (!activeInvoice || !customers) return null;
-    return customers.find(c => c.id === activeInvoice.customerId);
-  }, [activeInvoice, customers]);
-
-  const currentPackageName = React.useMemo(() => {
-    if (!currentCustomer || !packages) return "N/A";
-    return packages.find(p => p.id === currentCustomer.packageId)?.name || "N/A";
-  }, [currentCustomer, packages]);
 
   const getCustomerName = (id: string) => customerMap.get(id)?.name || "N/A";
   const getCustomer = (id: string) => customerMap.get(id);
@@ -200,205 +196,274 @@ export default function BillingPage() {
   const handleWhatsAppReminder = (invoice: any) => {
     const customer = getCustomer(invoice.customerId);
     if (!customer) return;
-    const message = `Halo ${customer.name}, tagihan internet Rp ${(invoice.amount || 0).toLocaleString('id-ID')} periode ${invoice.billingPeriod} belum lunas. Mohon segera dibayar. Terima kasih.`;
+    const message = `Halo Bapak/Ibu ${customer.name},\n\nKami dari MT Network menginformasikan tagihan internet Anda untuk periode *${invoice.billingPeriod}* sebesar *Rp ${(invoice.amount || 0).toLocaleString('id-ID')}* saat ini belum lunas.\n\nMohon untuk segera melakukan pembayaran sebelum tanggal cut-off (tanggal 10) untuk menghindari pemutusan isolasi sistem otomatis.\n\nTerima kasih atas kerja samanya.\n*MT Network Mandiri Solution*`;
     window.open(`https://wa.me/${formatWhatsAppNumber(customer.phone)}?text=${encodeURIComponent(message)}`, '_blank');
   };
 
   return (
-    <div className="max-w-7xl mx-auto space-y-8 animate-in fade-in duration-700">
-      {/* Header Section */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div className="space-y-1">
-          <h1 className="text-4xl font-black tracking-tight text-slate-900 flex items-center gap-3">
-            <div className="h-12 w-12 rounded-2xl bg-primary/10 flex items-center justify-center text-primary shadow-inner">
-               <FileText className="h-6 w-6" />
+    <div className="space-y-6 pb-12 animate-in fade-in duration-300">
+      {/* Top Header Card */}
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-slate-800 to-primary-950 p-6 md:p-8 text-white shadow-xl shadow-slate-950/10">
+        <div className="absolute -top-16 -right-16 h-64 w-64 rounded-full bg-primary-500/20 blur-3xl pointer-events-none" />
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="space-y-2">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-xs font-semibold backdrop-blur-md border border-white/10 text-primary-200">
+              <FileText className="h-3.5 w-3.5 text-primary-400" />
+              <span>Manajemen Keuangan & Invoice</span>
             </div>
-            Daftar Tagihan
-          </h1>
-          <p className="text-slate-500 font-medium ml-1">Manajemen tagihan layanan internet pelanggan aktif.</p>
-        </div>
-        
-        <div className="flex flex-wrap items-center gap-3">
-          <Button 
-            variant="outline"
-            onClick={() => {
-              setActiveInvoice(filteredInvoices);
-              setIsReceiptOpen(true);
-            }}
-            className="h-12 px-6 rounded-2xl border-slate-200 hover:bg-slate-50 font-bold transition-all"
-            disabled={!filteredInvoices || filteredInvoices.length === 0}
-          >
-            <Printer className="mr-2 h-5 w-5" /> Cetak Semua ({filteredInvoices.length})
-          </Button>
-          
-          {role === 'admin' && (
+            <h1 className="text-2xl md:text-3xl font-black tracking-tight">Daftar Tagihan Pelanggan</h1>
+            <p className="text-slate-300 text-sm max-w-xl">
+              Kelola cetak invoice, konfirmasi pelunasan, terbitkan tagihan bulanan otomatis, dan kirimkan reminder WhatsApp langsung.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
             <Button 
-              onClick={handleGenerateMonthlyBills} 
-              disabled={isGenerating}
-              className="h-12 px-6 rounded-2xl shadow-xl shadow-primary/20 hover:shadow-primary/30 transition-all font-bold"
+              variant="outline"
+              onClick={() => {
+                setActiveInvoice(filteredInvoices);
+                setIsReceiptOpen(true);
+              }}
+              className="h-11 px-5 rounded-2xl bg-white/10 hover:bg-white/20 text-white border-white/20 backdrop-blur-md font-semibold text-sm transition-all"
+              disabled={!filteredInvoices || filteredInvoices.length === 0}
             >
-              {isGenerating ? (
-                <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-              ) : (
-                <RefreshCw className="mr-2 h-5 w-5" />
-              )}
-              Terbitkan Tagihan Bulanan (Massal)
+              <Printer className="mr-2 h-4 w-4 text-primary-300" /> Cetak Semua ({filteredInvoices.length})
             </Button>
-          )}
+            
+            {role === 'admin' && (
+              <Button 
+                onClick={handleGenerateMonthlyBills} 
+                disabled={isGenerating}
+                className="h-11 px-5 rounded-2xl bg-primary-600 hover:bg-primary-700 text-white font-semibold text-sm shadow-lg shadow-primary-900/30 transition-all hover:scale-[1.02] active:scale-[0.98]"
+              >
+                {isGenerating ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <RefreshCw className="mr-2 h-4 w-4" />
+                )}
+                Terbitkan Tagihan Bulanan
+              </Button>
+            )}
+          </div>
         </div>
       </div>
 
-      {/* Stats & Filter Bar */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      {/* KPI Stats Ribbon */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
         {[
-          { label: "Total Tagihan", value: stats.total, color: "bg-slate-100 text-slate-600", border: "border-slate-200" },
-          { label: "Menunggu", value: stats.pending, color: "bg-amber-100 text-amber-600", border: "border-amber-200" },
-          { label: "Lunas", value: stats.paid, color: "bg-emerald-100 text-emerald-600", border: "border-emerald-200" },
-          { label: "Terlambat", value: stats.overdue, color: "bg-rose-100 text-rose-600", border: "border-rose-200" },
-        ].map((stat, i) => (
-          <Card key={i} className={cn("border shadow-sm rounded-2xl", stat.border)}>
-            <CardContent className="p-4 flex items-center justify-between">
-              <div>
-                <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest">{stat.label}</p>
-                <p className="text-2xl font-black text-slate-900">{stat.value}</p>
-              </div>
-              <div className={cn("h-10 w-10 rounded-xl flex items-center justify-center text-lg font-bold", stat.color)}>
-                {stat.label.charAt(0)}
-              </div>
-            </CardContent>
-          </Card>
-        ))}
+          { 
+            label: "Total Tagihan", 
+            value: stats.total, 
+            sub: `Total: Rp ${stats.totalAmount.toLocaleString('id-ID')}`,
+            icon: CreditCard, 
+            bg: "bg-blue-50/80 dark:bg-blue-950/30 text-blue-600 dark:text-blue-400 border-blue-100 dark:border-blue-900/40" 
+          },
+          { 
+            label: "Menunggu Bayar", 
+            value: stats.pending, 
+            sub: "Perlu ditagih / reminder",
+            icon: Clock, 
+            bg: "bg-amber-50/80 dark:bg-amber-950/30 text-amber-600 dark:text-amber-400 border-amber-100 dark:border-amber-900/40" 
+          },
+          { 
+            label: "Sudah Lunas", 
+            value: stats.paid, 
+            sub: "Kwitansi siap cetak",
+            icon: CheckCheck, 
+            bg: "bg-emerald-50/80 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400 border-emerald-100 dark:border-emerald-900/40" 
+          },
+          { 
+            label: "Terlambat / Overdue", 
+            value: stats.overdue, 
+            sub: "Masuk kriteria isolir",
+            icon: AlertCircle, 
+            bg: "bg-rose-50/80 dark:bg-rose-950/30 text-rose-600 dark:text-rose-400 border-rose-100 dark:border-rose-900/40" 
+          },
+        ].map((item, idx) => {
+          const Icon = item.icon;
+          return (
+            <Card key={idx} className={cn("stat-card border", item.bg)}>
+              <CardContent className="p-4 md:p-5 flex items-center justify-between">
+                <div className="space-y-1">
+                  <p className="text-xs font-semibold uppercase tracking-wider opacity-80">{item.label}</p>
+                  <p className="text-2xl md:text-3xl font-black">{item.value}</p>
+                  <p className="text-[11px] font-medium opacity-75">{item.sub}</p>
+                </div>
+                <div className="h-11 w-11 rounded-2xl bg-white dark:bg-slate-900/60 shadow-sm flex items-center justify-center">
+                  <Icon className="h-5 w-5" />
+                </div>
+              </CardContent>
+            </Card>
+          );
+        })}
       </div>
 
-      {/* Control Bar */}
-      <div className="flex flex-col md:flex-row gap-4">
-        <div className="flex-1 bg-white/60 backdrop-blur-xl border rounded-2xl flex items-center px-4 shadow-sm group focus-within:ring-2 ring-primary/20 transition-all">
-          <Search className="h-4 w-4 text-slate-400 group-focus-within:text-primary transition-colors" />
+      {/* Control Bar: Search + Filter Pills */}
+      <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 bg-white dark:bg-slate-900 p-2.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
+        <div className="relative flex-1">
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
           <Input 
-            placeholder="Cari nama pelanggan atau periode..." 
-            className="border-none shadow-none focus-visible:ring-0 text-sm font-medium h-12" 
+            placeholder="Cari nama, CID, periode (2026-11), atau No. HP..." 
+            className="pl-10 h-11 border-none shadow-none focus-visible:ring-0 bg-transparent text-sm placeholder:text-slate-400"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
-        
-        <div className="flex items-center gap-2 p-1 bg-slate-100/50 rounded-2xl border">
-          {["all", "pending", "paid", "overdue"].map((f) => (
-            <Button
-              key={f}
-              variant={statusFilter === f ? "default" : "ghost"}
-              size="sm"
-              onClick={() => setStatusFilter(f)}
+
+        <div className="flex items-center gap-1 overflow-x-auto p-1 bg-slate-100 dark:bg-slate-800/80 rounded-xl">
+          {[
+            { id: "all", label: "Semua", count: stats.total },
+            { id: "pending", label: "Menunggu", count: stats.pending },
+            { id: "paid", label: "Lunas", count: stats.paid },
+            { id: "overdue", label: "Terlambat", count: stats.overdue },
+          ].map((f) => (
+            <button
+              key={f.id}
+              onClick={() => setStatusFilter(f.id)}
               className={cn(
-                "rounded-xl px-4 text-xs font-bold uppercase tracking-wider h-10",
-                statusFilter === f ? "shadow-lg shadow-primary/20" : "text-slate-500 hover:bg-white"
+                "px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1.5",
+                statusFilter === f.id 
+                  ? "bg-white dark:bg-slate-900 text-primary-600 dark:text-primary-400 shadow-sm" 
+                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
               )}
             >
-              {f === 'all' ? 'Semua' : f.toUpperCase()}
-            </Button>
+              <span>{f.label}</span>
+              <span className={cn(
+                "text-[10px] px-1.5 py-0.2 rounded-full",
+                statusFilter === f.id ? "bg-primary-50 dark:bg-primary-950/60 text-primary-700 dark:text-primary-300" : "bg-slate-200/70 dark:bg-slate-700 text-slate-600 dark:text-slate-400"
+              )}>
+                {f.count}
+              </span>
+            </button>
           ))}
         </div>
       </div>
 
-      {/* Table Section */}
-      <Card className="border-none shadow-2xl shadow-slate-200/50 rounded-3xl overflow-hidden bg-white/40 backdrop-blur-md">
-        <ScrollArea className="h-[600px] w-full">
+      {/* Main Table Card */}
+      <Card className="modern-card border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
+        <ScrollArea className="w-full">
           <Table>
-            <TableHeader className="bg-slate-50/50 border-b">
-              <TableRow className="h-14 hover:bg-transparent">
-                <TableHead className="px-6 text-[10px] font-black uppercase tracking-widest">Pelanggan</TableHead>
-                <TableHead className="text-[10px] font-black uppercase tracking-widest text-center">Periode</TableHead>
-                <TableHead className="text-[10px] font-black uppercase tracking-widest text-center">Nominal</TableHead>
-                <TableHead className="text-[10px] font-black uppercase tracking-widest text-center">Status</TableHead>
-                <TableHead className="text-right px-6 text-[10px] font-black uppercase tracking-widest">Aksi</TableHead>
+            <TableHeader className="bg-slate-50/80 dark:bg-slate-800/50 border-b border-slate-200/80 dark:border-slate-800">
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="py-3.5 px-5 text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">Pelanggan</TableHead>
+                <TableHead className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider text-center">Periode</TableHead>
+                <TableHead className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider text-right">Nominal</TableHead>
+                <TableHead className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider text-center">Status</TableHead>
+                <TableHead className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider text-right pr-6">Aksi & Kwitansi</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filteredInvoices?.map((inv) => (
-                <TableRow key={inv.id} className="group hover:bg-slate-50/80 transition-colors">
-                  <TableCell className="px-6 py-4">
-                    <div className="flex items-center gap-3">
-                      <div className="h-10 w-10 rounded-xl bg-slate-100 flex items-center justify-center font-bold text-slate-400 group-hover:bg-primary/10 group-hover:text-primary transition-colors">
-                        {getCustomerName(inv.customerId).charAt(0)}
+              {filteredInvoices?.map((inv) => {
+                const customer = getCustomer(inv.customerId);
+                return (
+                  <TableRow key={inv.id} className="modern-table-row border-b border-slate-100 dark:border-slate-800/60">
+                    <TableCell className="py-3.5 px-5">
+                      <div className="flex items-center gap-3">
+                        <div className="h-10 w-10 rounded-2xl bg-primary-50 dark:bg-primary-950/50 text-primary-600 dark:text-primary-400 flex items-center justify-center font-bold text-sm shrink-0 border border-primary-100 dark:border-primary-900/50">
+                          {getCustomerName(inv.customerId).charAt(0) || "U"}
+                        </div>
+                        <div className="space-y-0.5 min-w-0">
+                          <p className="font-bold text-sm text-slate-900 dark:text-white truncate">
+                            {getCustomerName(inv.customerId)}
+                          </p>
+                          <div className="flex items-center gap-2 text-[11px] text-slate-500 font-medium">
+                            <span>CID: {customer?.cid || String(inv.customerId || "").substring(0, 6)}</span>
+                            {customer?.phone && (
+                              <>
+                                <span>•</span>
+                                <span className="font-mono">{customer.phone}</span>
+                              </>
+                            )}
+                          </div>
+                        </div>
                       </div>
-                      <div className="space-y-0.5">
-                        <p className="font-bold text-slate-800 text-sm leading-tight">{getCustomerName(inv.customerId)}</p>
-                        <p className="text-[10px] text-slate-400 font-medium uppercase tracking-tighter italic leading-none">Sub ID: {String(inv.customerId || "").substring(0,6) || "N/A"}</p>
-                      </div>
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-center font-mono text-xs font-bold text-slate-600">
-                    {inv.billingPeriod}
-                  </TableCell>
-                  <TableCell className="text-center font-black text-slate-900">
-                    Rp {(inv.amount || 0).toLocaleString('id-ID')}
-                  </TableCell>
-                  <TableCell className="text-center">
-                    <Badge className={cn(
-                      "px-3 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest border-none",
-                      inv.status === 'paid' ? 'bg-emerald-500 shadow-lg shadow-emerald-500/20' : 
-                      inv.status === 'overdue' ? 'bg-rose-500 shadow-lg shadow-rose-500/20' : 
-                      'bg-amber-500 shadow-lg shadow-amber-500/20'
-                    )}>
-                      {inv.status}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-right px-6">
-                    <div className="flex justify-end gap-2">
-                       {inv.status !== 'paid' && role === 'admin' && (
-                         <>
+                    </TableCell>
+
+                    <TableCell className="text-center font-mono text-xs font-semibold text-slate-700 dark:text-slate-300">
+                      <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200/60 dark:border-slate-700">
+                        {inv.billingPeriod}
+                      </span>
+                    </TableCell>
+
+                    <TableCell className="text-right font-black text-slate-900 dark:text-white text-sm">
+                      Rp {(inv.amount || 0).toLocaleString('id-ID')}
+                    </TableCell>
+
+                    <TableCell className="text-center">
+                      <Badge className={cn(
+                        "px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider border",
+                        inv.status === 'paid' 
+                          ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/60' 
+                          : inv.status === 'overdue' 
+                          ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border-rose-200 dark:border-rose-800/60' 
+                          : 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-800/60'
+                      )}>
+                        {inv.status === 'paid' ? 'Lunas' : inv.status === 'overdue' ? 'Terlambat' : 'Menunggu'}
+                      </Badge>
+                    </TableCell>
+
+                    <TableCell className="text-right pr-6">
+                      <div className="flex items-center justify-end gap-1.5">
+                        {inv.status !== 'paid' && role === 'admin' && (
+                          <>
                             <Button 
                               variant="outline" 
                               size="sm" 
-                              className="h-9 px-4 rounded-xl font-bold text-xs hover:bg-emerald-50 hover:text-emerald-600 hover:border-emerald-200 transition-all"
+                              className="h-8 px-3 rounded-xl font-bold text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200 transition-all"
                               onClick={() => updateStatus(inv.id!, 'paid')}
                             >
-                              <CheckCircle2 className="mr-1.5 h-3.5 w-3.5" /> LUNAS
+                              <CheckCircle2 className="mr-1 h-3.5 w-3.5" /> Lunas
                             </Button>
                             <Button 
                               variant="ghost" 
                               size="icon" 
-                              className="h-9 w-9 rounded-xl hover:bg-green-50 text-emerald-600"
+                              className="h-8 w-8 rounded-xl hover:bg-emerald-50 text-emerald-600"
+                              title="Kirim Pengingat WhatsApp"
                               onClick={() => handleWhatsAppReminder(inv)}
                             >
                               <MessageCircle className="h-4 w-4" />
                             </Button>
-                         </>
-                       )}
-                       
+                          </>
+                        )}
+                        
                         <Button 
-                           variant="secondary" 
-                           size="sm" 
-                           className={cn(
-                             "h-9 px-4 rounded-xl font-bold text-xs transition-all shadow-lg",
-                             inv.status === 'paid' ? "bg-slate-900 text-white hover:bg-black" : "bg-amber-100 text-amber-700 hover:bg-amber-200"
-                           )}
-                           onClick={() => openReceipt(inv)}
-                         >
-                           <Printer className="mr-1.5 h-3.5 w-3.5" /> {inv.status === 'paid' ? 'CETAK KWITANSI' : 'CETAK TAGIHAN'}
-                         </Button>
+                          variant="secondary" 
+                          size="sm" 
+                          className={cn(
+                            "h-8 px-3 rounded-xl font-bold text-xs transition-all shadow-sm",
+                            inv.status === 'paid' 
+                              ? "bg-primary-600 hover:bg-primary-700 text-white" 
+                              : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200"
+                          )}
+                          onClick={() => openReceipt(inv)}
+                        >
+                          <Printer className="mr-1 h-3.5 w-3.5" /> {inv.status === 'paid' ? 'Cetak Kwitansi' : 'Cetak Tagihan'}
+                        </Button>
 
-                       {inv.status === 'paid' && role === 'admin' && (
+                        {inv.status === 'paid' && role === 'admin' && (
                           <Button 
                             variant="ghost" 
                             size="icon" 
-                            className="h-9 w-9 rounded-xl hover:bg-rose-50 text-rose-500"
+                            className="h-8 w-8 rounded-xl hover:bg-rose-50 text-rose-500"
+                            title="Batalkan Pelunasan"
                             onClick={() => updateStatus(inv.id!, 'pending')}
                           >
-                            <Undo2 className="h-4 w-4" />
+                            <Undo2 className="h-3.5 w-3.5" />
                           </Button>
-                       )}
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
+                        )}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
               
               {filteredInvoices?.length === 0 && !invoicesLoading && (
                 <TableRow>
-                  <TableCell colSpan={5} className="h-64 text-center">
-                    <div className="flex flex-col items-center justify-center opacity-30 grayscale scale-90">
-                      <FileText className="h-16 w-16 mb-4" />
-                      <p className="text-sm font-black uppercase tracking-[0.2em]">Tidak Ada Tagihan Ditemukan</p>
+                  <TableCell colSpan={5} className="h-48 text-center">
+                    <div className="flex flex-col items-center justify-center text-slate-400 space-y-2">
+                      <FileText className="h-10 w-10 stroke-[1.5] opacity-50" />
+                      <p className="text-sm font-bold">Tidak Ada Tagihan Ditemukan</p>
+                      <p className="text-xs text-slate-400">Coba ubah kata kunci pencarian atau filter status</p>
                     </div>
                   </TableCell>
                 </TableRow>
@@ -407,19 +472,19 @@ export default function BillingPage() {
               {invoicesLoading && (
                 Array.from({ length: 5 }).map((_, i) => (
                   <TableRow key={i} className="animate-pulse">
-                    <TableCell className="px-6 py-4">
+                    <TableCell className="py-4 px-5">
                       <div className="flex items-center gap-3">
-                        <div className="h-10 w-10 rounded-xl bg-slate-100" />
+                        <div className="h-10 w-10 rounded-2xl bg-slate-200 dark:bg-slate-800" />
                         <div className="space-y-2">
-                          <div className="h-4 w-32 bg-slate-100 rounded" />
-                          <div className="h-3 w-20 bg-slate-50 rounded" />
+                          <div className="h-4 w-32 bg-slate-200 dark:bg-slate-800 rounded" />
+                          <div className="h-3 w-20 bg-slate-100 dark:bg-slate-800/60 rounded" />
                         </div>
                       </div>
                     </TableCell>
-                    <TableCell><div className="h-4 w-16 bg-slate-100 rounded mx-auto" /></TableCell>
-                    <TableCell><div className="h-4 w-24 bg-slate-100 rounded mx-auto" /></TableCell>
-                    <TableCell><div className="h-6 w-20 bg-slate-100 rounded mx-auto" /></TableCell>
-                    <TableCell><div className="h-9 w-24 bg-slate-100 rounded ml-auto" /></TableCell>
+                    <TableCell><div className="h-5 w-20 bg-slate-200 dark:bg-slate-800 rounded mx-auto" /></TableCell>
+                    <TableCell><div className="h-5 w-24 bg-slate-200 dark:bg-slate-800 rounded ml-auto" /></TableCell>
+                    <TableCell><div className="h-5 w-16 bg-slate-200 dark:bg-slate-800 rounded mx-auto" /></TableCell>
+                    <TableCell><div className="h-8 w-24 bg-slate-200 dark:bg-slate-800 rounded ml-auto" /></TableCell>
                   </TableRow>
                 ))
               )}
@@ -428,14 +493,14 @@ export default function BillingPage() {
         </ScrollArea>
         
         {!search && (invoices?.length || 0) >= limitCount && (
-          <div className="p-4 bg-slate-50/50 border-t flex justify-center">
+          <div className="p-4 bg-slate-50/50 dark:bg-slate-800/40 border-t border-slate-200/80 dark:border-slate-800 flex justify-center">
             <Button 
-              variant="ghost" 
+              variant="outline" 
               size="sm" 
               onClick={() => setLimitCount(prev => prev + 50)}
-              className="text-primary font-bold hover:bg-primary/5"
+              className="rounded-xl border-slate-200 dark:border-slate-700 text-xs font-bold hover:bg-primary-50 dark:hover:bg-primary-950/40 text-primary-600 dark:text-primary-400"
             >
-              <RefreshCw className="mr-2 h-4 w-4" /> Muat Lebih Banyak (Menampilkan {invoices?.length})
+              <RefreshCw className="mr-2 h-3.5 w-3.5" /> Muat Lebih Banyak (Saat ini {invoices?.length})
             </Button>
           </div>
         )}
@@ -452,5 +517,5 @@ export default function BillingPage() {
         }}
       />
     </div>
-  )
+  );
 }

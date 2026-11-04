@@ -5,27 +5,11 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
-import { Lock, User as UserIcon, AlertCircle, UserPlus, LogIn, MonitorOff } from "lucide-react"
+import { Lock, User as UserIcon, AlertCircle, UserPlus, LogIn, MonitorOff, ShieldCheck, Sparkles, Loader2, KeyRound } from "lucide-react"
 import { useAuth } from "@/hooks/use-auth"
 import { useToast } from "@/hooks/use-toast"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-
-const MTLogo = ({ className }: { className?: string }) => (
-  <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" className={className}>
-    {/* Base 3D Hexagon Shape */}
-    <path d="M20 2L38 11V29L20 38L2 29V11L20 2Z" fill="currentColor" fillOpacity="0.1" />
-    {/* Top Face */}
-    <path d="M20 2L38 11L20 20L2 11L20 2Z" fill="currentColor" fillOpacity="0.9" />
-    {/* Left Face */}
-    <path d="M2 11V29L20 38V20L2 11Z" fill="currentColor" fillOpacity="0.7" />
-    {/* Right Face */}
-    <path d="M38 11V29L20 38V20L38 11Z" fill="currentColor" fillOpacity="0.5" />
-    {/* Inner 3D Detail (M-shape stylization) */}
-    <path d="M12 18V28L20 32V22L12 18Z" fill="white" fillOpacity="0.8" />
-    <path d="M28 18V28L20 32V22L28 18Z" fill="white" fillOpacity="0.6" />
-    <path d="M20 14L30 19V21L20 16L10 21V19L20 14Z" fill="white" />
-  </svg>
-)
+import { cn } from "@/lib/utils"
 
 export default function LoginPage() {
   const { login, register, logout, deviceError } = useAuth()
@@ -69,86 +53,131 @@ export default function LoginPage() {
 
   if (deviceError) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 p-4">
-        <Card className="w-full max-w-sm border-none shadow-2xl">
-          <CardHeader className="text-center space-y-4">
-            <div className="mx-auto bg-rose-100 p-4 rounded-full w-fit">
-              <MonitorOff className="h-8 w-8 text-rose-600" />
+      <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-slate-800 to-rose-950">
+        <Card className="w-full max-w-md border border-rose-500/30 bg-slate-900/90 text-white shadow-2xl backdrop-blur-xl rounded-3xl overflow-hidden p-6 md:p-8 space-y-6">
+          <div className="flex flex-col items-center text-center space-y-3">
+            <div className="h-16 w-16 rounded-3xl bg-rose-500/20 text-rose-400 flex items-center justify-center border border-rose-500/30">
+              <MonitorOff className="h-8 w-8" />
             </div>
-            <CardTitle className="text-xl md:text-2xl font-bold text-rose-600">Akses Diblokir</CardTitle>
-            <CardDescription className="text-xs md:text-sm text-slate-600">
+            <h2 className="text-xl font-black text-rose-400">Akses Perangkat Terkunci</h2>
+            <p className="text-xs text-slate-300 leading-relaxed">
               {deviceError}
-            </CardDescription>
-          </CardHeader>
-          <CardFooter>
-            <Button onClick={logout} variant="outline" className="w-full text-xs">
-              Kembali ke Login
-            </Button>
-          </CardFooter>
+            </p>
+            <p className="text-[11px] text-slate-400">
+              Silakan hubungi Administrator MT Network untuk mereset Device ID akun Anda melalui menu Manajemen User.
+            </p>
+          </div>
+
+          <Button 
+            onClick={logout} 
+            variant="outline" 
+            className="w-full h-11 rounded-2xl bg-white/10 hover:bg-white/20 text-white border-white/20 text-xs font-bold"
+          >
+            Kembali ke Halaman Login
+          </Button>
         </Card>
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50 p-4 sm:p-6">
-      <Card className="w-full max-w-sm border-none shadow-2xl overflow-hidden">
-        <div className="bg-primary p-6 sm:p-8 text-white text-center space-y-2">
-          <div className="inline-flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-2xl bg-white p-1.5 shadow-md mb-2 overflow-hidden">
+    <div className="min-h-screen flex items-center justify-center p-4 sm:p-6 bg-slate-50 dark:bg-slate-950 relative overflow-hidden">
+      {/* Background soft ambient orbs */}
+      <div className="absolute -top-40 -left-40 h-96 w-96 rounded-full bg-primary-500/10 blur-3xl pointer-events-none" />
+      <div className="absolute -bottom-40 -right-40 h-96 w-96 rounded-full bg-orange-500/10 blur-3xl pointer-events-none" />
+
+      <Card className="w-full max-w-md border border-slate-200/80 dark:border-slate-800 shadow-2xl shadow-slate-200/50 dark:shadow-slate-950/50 rounded-3xl overflow-hidden bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl animate-in fade-in zoom-in-95 duration-300">
+        
+        {/* Header Branding */}
+        <div className="relative overflow-hidden bg-gradient-to-br from-slate-900 via-slate-800 to-primary-950 p-8 text-white text-center space-y-3">
+          <div className="inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-white p-2 shadow-lg mb-1 ring-4 ring-white/10">
             <img src="/icons/icon-192x192.png" alt="MT Network Logo" className="w-full h-full object-contain" />
           </div>
-          <CardTitle className="text-lg sm:text-2xl font-bold uppercase tracking-tight">MTNET SYSTEM APLIKASI</CardTitle>
-          <CardDescription className="text-primary-foreground/80 text-[10px] sm:text-sm">
-            {isRegisterMode ? "Pendaftaran Akun Baru" : "Sistem Manajemen Online Real-time"}
-          </CardDescription>
+          <div className="space-y-1">
+            <h2 className="text-xl font-black tracking-tight uppercase">MT NETWORK</h2>
+            <p className="text-xs text-primary-200 font-semibold tracking-wide">MANDIRI SOLUTION • BILLING SYSTEM</p>
+            <p className="text-[11px] text-slate-400">
+              {isRegisterMode ? "Buat akun staf atau teknisi operasional baru" : "Masuk ke portal operasional & penagihan"}
+            </p>
+          </div>
         </div>
         
         <form onSubmit={handleSubmit}>
           <CardContent className="p-6 sm:p-8 space-y-4">
             {error && (
-              <Alert variant="destructive" className="bg-rose-50 border-rose-100 text-rose-600 py-2">
+              <Alert variant="destructive" className="bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-300 py-2.5 rounded-2xl">
                 <AlertCircle className="h-4 w-4" />
-                <AlertDescription className="text-[10px] sm:text-xs">{error}</AlertDescription>
+                <AlertDescription className="text-xs font-medium">{error}</AlertDescription>
               </Alert>
             )}
             
-            <div className="space-y-1.5 sm:space-y-2">
-              <Label htmlFor="username" className="text-xs sm:text-sm">Username</Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="username" className="text-xs font-bold text-slate-700 dark:text-slate-300">Username</Label>
               <div className="relative">
-                <UserIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                <Input id="username" name="username" placeholder="Masukkan username" className="pl-10 h-10 text-xs sm:text-sm" required />
+                <UserIcon className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                <Input 
+                  id="username" 
+                  name="username" 
+                  placeholder="Masukkan username Anda..." 
+                  className="pl-10 h-11 text-xs rounded-2xl border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/50" 
+                  required 
+                />
               </div>
             </div>
             
-            <div className="space-y-1.5 sm:space-y-2">
-              <Label htmlFor="password" className="text-xs sm:text-sm">Password</Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="password" className="text-xs font-bold text-slate-700 dark:text-slate-300">Katasandi</Label>
               <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                <Input id="password" name="password" type="password" placeholder="••••••••" className="pl-10 h-10 text-xs sm:text-sm" required />
+                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                <Input 
+                  id="password" 
+                  name="password" 
+                  type="password" 
+                  placeholder="••••••••" 
+                  className="pl-10 h-11 text-xs rounded-2xl border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/50" 
+                  required 
+                />
               </div>
             </div>
           </CardContent>
-          <CardFooter className="p-6 sm:p-8 pt-0 flex flex-col gap-4">
-            <Button type="submit" className="w-full h-10 sm:h-11 font-semibold text-xs sm:text-sm" disabled={isLoading}>
-              {isLoading ? "Memproses..." : (isRegisterMode ? "Daftar Sekarang" : "Masuk ke Sistem")}
+
+          <CardFooter className="p-6 sm:p-8 pt-0 flex flex-col gap-3">
+            <Button 
+              type="submit" 
+              className="w-full h-11 rounded-2xl bg-primary-600 hover:bg-primary-700 text-white font-bold text-xs shadow-lg shadow-primary-900/20 transition-all hover:scale-[1.01] active:scale-[0.99]" 
+              disabled={isLoading}
+            >
+              {isLoading ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : isRegisterMode ? (
+                <UserPlus className="mr-2 h-4 w-4" />
+              ) : (
+                <LogIn className="mr-2 h-4 w-4" />
+              )}
+              {isLoading ? "Memproses Autentikasi..." : (isRegisterMode ? "Daftar Akun Baru" : "Masuk ke Sistem")}
             </Button>
             
             <Button 
               type="button" 
               variant="ghost" 
-              className="text-[10px] sm:text-xs text-slate-500 h-8" 
-              onClick={() => setIsRegisterMode(!isRegisterMode)}
+              className="text-xs text-slate-500 hover:text-slate-900 dark:hover:text-white h-9 rounded-xl" 
+              onClick={() => {
+                setIsRegisterMode(!isRegisterMode)
+                setError("")
+              }}
             >
               {isRegisterMode ? (
-                <><LogIn className="mr-2 h-3 w-3" /> Sudah punya akun? Masuk</>
+                <><LogIn className="mr-1.5 h-3.5 w-3.5" /> Sudah memiliki akun? Masuk</>
               ) : (
-                <><UserPlus className="mr-2 h-3 w-3" /> Belum punya akun? Daftar</>
+                <><UserPlus className="mr-1.5 h-3.5 w-3.5" /> Belum punya akun? Daftar Akun</>
               )}
             </Button>
 
-            <p className="text-center text-[8px] sm:text-[10px] text-slate-400">
-              Akses sinkronisasi real-time cloud aktif.
-            </p>
+            <div className="pt-2 border-t border-slate-100 dark:border-slate-800 text-center">
+              <p className="text-[10px] text-slate-400 font-medium">
+                Sistem Terlindungi Enkripsi Cloud Real-time MT Network
+              </p>
+            </div>
           </CardFooter>
         </form>
       </Card>
