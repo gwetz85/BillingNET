@@ -78,6 +78,38 @@ export const Receipt = ({ invoice, customer, packageName, company }: ReceiptProp
   const billingDateFormatted = getBillingMonthDate(invoice?.billingPeriod, invoice?.paymentDate, invoice?.createdAt);
   const periodText = formatBillingPeriod(invoice?.billingPeriod);
 
+  // Resolusi data pelanggan (Nama & Nomor Ponsel Terdaftar)
+  const customerObj = 
+    customer || 
+    (invoice?.customer && typeof invoice.customer === "object" ? invoice.customer : null);
+
+  const customerName = (
+    customerObj?.name || 
+    customerObj?.nama || 
+    customerObj?.fullName || 
+    customerObj?.customerName || 
+    invoice?.customerName || 
+    invoice?.nama || 
+    "-"
+  ).trim();
+
+  const rawPhone = 
+    customerObj?.phone || 
+    customerObj?.whatsapp || 
+    customerObj?.telp || 
+    customerObj?.telephone || 
+    customerObj?.noHp || 
+    customerObj?.hp || 
+    invoice?.customerPhone || 
+    invoice?.phone || 
+    invoice?.whatsapp || 
+    "";
+
+  const customerPhone = String(rawPhone || "").trim();
+  const formattedPhone = customerPhone 
+    ? (customerPhone.startsWith("(") ? customerPhone : `(${customerPhone})`) 
+    : "";
+
   return (
     <div 
       className="receipt-card"
@@ -162,7 +194,7 @@ export const Receipt = ({ invoice, customer, packageName, company }: ReceiptProp
               <div style={{ flex: 1, padding: "7px 14px", display: "flex", alignItems: "center", fontSize: "12px", minWidth: 0 }}>
                 <span style={{ fontWeight: 700, color: "#0f172a", marginRight: "8px", flexShrink: 0 }}>:</span>
                 <span style={{ fontWeight: 900, color: "#0f172a", flex: 1, borderBottom: "1px solid #94a3b8", paddingBottom: "2px", letterSpacing: "0.5px", textTransform: "uppercase", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                  {customer?.name || "-"} {customer?.phone ? `(${customer.phone})` : ""}
+                  {customerName} {formattedPhone}
                 </span>
               </div>
             </div>

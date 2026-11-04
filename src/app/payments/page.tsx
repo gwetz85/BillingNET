@@ -71,6 +71,7 @@ export default function PaymentsPage() {
     if (customers && Array.isArray(customers)) {
       customers.forEach(c => {
         if (c && c.id) map.set(c.id, c);
+        if (c && c.cid) map.set(c.cid, c);
       });
     }
     return map;
