@@ -258,62 +258,75 @@ export default function CustomersPage() {
   };
 
   return (
-    <div className="space-y-6 md:space-y-8 animate-in fade-in duration-300">
-      {/* Header & Controls */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 dark:text-white flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
-              <Users className="h-5 w-5" />
+    <div className="space-y-6 pb-12 animate-in fade-in duration-300">
+      {/* Top Banner */}
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-slate-800 to-primary-950 p-6 md:p-8 text-white shadow-xl shadow-slate-950/10">
+        <div className="absolute -top-16 -right-16 h-64 w-64 rounded-full bg-primary-500/20 blur-3xl pointer-events-none" />
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="space-y-2">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-xs font-semibold backdrop-blur-md border border-white/10 text-primary-200">
+              <Users className="h-3.5 w-3.5 text-primary-400" />
+              <span>Database Pelanggan & Langganan</span>
             </div>
-            Data Pelanggan
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Database seluruh pelanggan aktif dan pasif dengan status tagihan cloud real-time.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2.5">
-          {/* View Mode Toggle */}
-          <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-border/80">
-            <button
-              onClick={() => setViewMode("grid")}
-              className={`p-1.5 rounded-lg text-xs font-bold transition-all ${
-                viewMode === "grid" ? "bg-white dark:bg-slate-900 text-primary shadow-sm" : "text-slate-500"
-              }`}
-              title="Tampilan Grid Avatar"
-            >
-              <LayoutGrid className="h-4 w-4" />
-            </button>
-            <button
-              onClick={() => setViewMode("table")}
-              className={`p-1.5 rounded-lg text-xs font-bold transition-all ${
-                viewMode === "table" ? "bg-white dark:bg-slate-900 text-primary shadow-sm" : "text-slate-500"
-              }`}
-              title="Tampilan Tabel"
-            >
-              <List className="h-4 w-4" />
-            </button>
+            <h1 className="text-2xl md:text-3xl font-black tracking-tight">Data Pelanggan</h1>
+            <p className="text-slate-300 text-sm max-w-xl">
+              Basis data seluruh pelanggan aktif, pasif, dan terisolir dengan sinkronisasi status tagihan cloud real-time.
+            </p>
           </div>
 
-          {(role === 'admin' || role === 'staff') && (
-            <Button 
-              type="button" 
-              className="h-11 px-5 rounded-xl font-bold bg-primary hover:bg-primary/90 text-white shadow-lg shadow-primary/20"
-              onClick={handleOpenAddDialog}
-            >
-              <Plus className="mr-1.5 h-4 w-4" /> Tambah Pelanggan
-            </Button>
-          )}
+          <div className="flex flex-wrap items-center gap-3">
+            {/* View Mode Toggle */}
+            <div className="flex items-center bg-white/10 backdrop-blur-md p-1 rounded-2xl border border-white/10">
+              <button
+                onClick={() => setViewMode("grid")}
+                className={cn(
+                  "p-2 rounded-xl text-xs font-bold transition-all",
+                  viewMode === "grid" ? "bg-white text-slate-900 shadow-sm" : "text-white/70 hover:text-white"
+                )}
+                title="Tampilan Grid Avatar"
+              >
+                <LayoutGrid className="h-4 w-4" />
+              </button>
+              <button
+                onClick={() => setViewMode("table")}
+                className={cn(
+                  "p-2 rounded-xl text-xs font-bold transition-all",
+                  viewMode === "table" ? "bg-white text-slate-900 shadow-sm" : "text-white/70 hover:text-white"
+                )}
+                title="Tampilan Tabel"
+              >
+                <List className="h-4 w-4" />
+              </button>
+            </div>
+
+            {(role === 'admin' || role === 'staff') && (
+              <Button 
+                type="button" 
+                className="h-11 px-5 rounded-2xl bg-primary-600 hover:bg-primary-700 text-white font-semibold text-sm shadow-lg shadow-primary-900/30 transition-all hover:scale-[1.02] active:scale-[0.98]"
+                onClick={handleOpenAddDialog}
+              >
+                <Plus className="mr-2 h-4 w-4" /> Tambah Pelanggan
+              </Button>
+            )}
+          </div>
         </div>
       </div>
 
       {/* Filter Tabs & Search Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-        {/* Status Filter Chips */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
+      <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 bg-white dark:bg-slate-900 p-2.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
+        <div className="relative flex-1">
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+          <Input 
+            placeholder="Cari berdasarkan nama, email, nomor HP, atau SN modem..." 
+            className="pl-10 h-11 border-none shadow-none focus-visible:ring-0 bg-transparent text-sm placeholder:text-slate-400"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
+
+        <div className="flex items-center gap-1 overflow-x-auto p-1 bg-slate-100 dark:bg-slate-800/80 rounded-xl">
           {[
-            { id: "all", label: "Semua Pelanggan", count: customersRaw?.length || 0 },
+            { id: "all", label: "Semua", count: customersRaw?.length || 0 },
             { id: "active", label: "Aktif", count: customersRaw?.filter(c => c.status === 'active' && !isIsolated(c)).length || 0 },
             { id: "passive", label: "Pasif", count: customersRaw?.filter(c => c.status === 'passive').length || 0 },
             { id: "isolated", label: "Terisolir", count: customersRaw?.filter(c => isIsolated(c)).length || 0 },
@@ -321,26 +334,22 @@ export default function CustomersPage() {
             <button
               key={tab.id}
               onClick={() => setStatusFilter(tab.id as any)}
-              className={`text-xs px-3.5 py-2 rounded-xl font-bold whitespace-nowrap transition-all border ${
-                statusFilter === tab.id
-                  ? "bg-primary text-white border-primary shadow-sm"
-                  : "bg-card hover:bg-slate-50 dark:hover:bg-slate-800 border-border/80 text-slate-600 dark:text-slate-300"
-              }`}
+              className={cn(
+                "px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1.5",
+                statusFilter === tab.id 
+                  ? "bg-white dark:bg-slate-900 text-primary-600 dark:text-primary-400 shadow-sm" 
+                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+              )}
             >
-              {tab.label} <span className="opacity-70 text-[10px]">({tab.count})</span>
+              <span>{tab.label}</span>
+              <span className={cn(
+                "text-[10px] px-1.5 py-0.2 rounded-full",
+                statusFilter === tab.id ? "bg-primary-50 dark:bg-primary-950/60 text-primary-700 dark:text-primary-300" : "bg-slate-200/70 dark:bg-slate-700 text-slate-600 dark:text-slate-400"
+              )}>
+                {tab.count}
+              </span>
             </button>
           ))}
-        </div>
-
-        {/* Search Input */}
-        <div className="relative min-w-[240px] sm:w-72">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-          <Input 
-            placeholder="Cari nama, email, SN..." 
-            className="h-10 pl-9 pr-4 rounded-xl border-border/80 bg-card text-xs shadow-sm" 
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
         </div>
       </div>
 

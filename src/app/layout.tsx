@@ -148,7 +148,7 @@ function MainLayoutContent({ children }: { children: React.ReactNode }) {
                   Selamat datang di <b>MTNET SYSTEM</b>. Aplikasi ini dirancang untuk mempermudah pemantauan pelanggan, penagihan, kwitansi resmi, pemasangan baru (PSB), dan respon gangguan teknisi secara terintegrasi.
                 </p>
                 <p className="text-xs text-slate-500 italic">
-                  Versi 2.1.0 • PWA Ready • Fast Cloud Sync
+                  Versi 2.4.0 • PWA Ready • Fast Cloud Sync
                 </p>
               </div>
 
