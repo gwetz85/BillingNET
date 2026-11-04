@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { useFirestore, useCollection, useMemoFirebase, useUser } from "@/firebase"
-import { collection, query, where, addDoc, updateDoc, doc, orderBy } from "firebase/firestore"
+import { collection, query, where, addDoc, updateDoc, doc } from "firebase/firestore"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
@@ -48,6 +48,24 @@ import { cn } from "@/lib/utils"
 import { format } from "date-fns"
 import { id as localeId } from "date-fns/locale"
 
+const safeFormatDate = (val: any) => {
+  if (!val) return "-";
+  try {
+    let date: Date;
+    if (typeof val === 'number') {
+      date = new Date(val);
+    } else if (typeof val === 'object' && val.seconds) {
+      date = new Date(val.seconds * 1000);
+    } else {
+      date = new Date(val);
+    }
+    if (isNaN(date.getTime())) return "-";
+    return format(date, "dd MMM yyyy, HH:mm", { locale: localeId });
+  } catch {
+    return "-";
+  }
+};
+
 export default function LaporanGangguanPage() {
   const { toast } = useToast();
   const db = useFirestore();
@@ -70,16 +88,29 @@ export default function LaporanGangguanPage() {
   }, [db, user]);
   const { data: customers } = useCollection(customersQuery);
 
-  // 2. Fetch Active Issues
+  // 2. Fetch Active Issues (No composite index required: sort client-side in memory)
   const activeIssuesQuery = useMemoFirebase(() => {
     if (!user) return null;
     return query(
       collection(db, "issues"), 
-      where("status", "==", "pending"),
-      orderBy("createdAt", "desc")
+      where("status", "==", "pending")
     );
   }, [db, user]);
-  const { data: activeIssues } = useCollection(activeIssuesQuery);
+  const { data: activeIssuesRaw } = useCollection(activeIssuesQuery);
+
+  const activeIssues = React.useMemo(() => {
+    if (!activeIssuesRaw) return [];
+    return [...activeIssuesRaw].sort((a, b) => {
+      const getTimestamp = (val: any) => {
+        if (!val) return 0;
+        if (typeof val === 'number') return val;
+        if (typeof val === 'object' && val.seconds) return val.seconds * 1000;
+        const parsed = new Date(val).getTime();
+        return isNaN(parsed) ? 0 : parsed;
+      };
+      return getTimestamp(b.createdAt) - getTimestamp(a.createdAt);
+    });
+  }, [activeIssuesRaw]);
 
   // 3. Fetch Service Packages
   const packagesQuery = useMemoFirebase(() => {
@@ -331,10 +362,10 @@ export default function LaporanGangguanPage() {
                           </div>
                           <div className="flex items-center gap-2 text-[11px] text-slate-400">
                             <Clock className="h-3 w-3" />
-                            <span>{format(new Date(issue.createdAt), "dd MMM yyyy, HH:mm", { locale: localeId })}</span>
+                            <span>{safeFormatDate(issue.createdAt)}</span>
                             <span>•</span>
                             <User className="h-3 w-3" />
-                            <span>Pelapor: {issue.reporter}</span>
+                            <span>Pelapor: {issue.reporter || "Staff"}</span>
                           </div>
                         </div>
 
