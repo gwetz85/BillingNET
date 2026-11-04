@@ -50,11 +50,11 @@ export default function InactiveUsersPage() {
     if (!search) return inactiveCustomersRaw;
     const s = search.toLowerCase();
     return inactiveCustomersRaw.filter(c => 
-      c.name?.toLowerCase().includes(s) || 
-      c.cid?.toLowerCase().includes(s) ||
-      c.email?.toLowerCase().includes(s) ||
-      c.phone?.includes(s) ||
-      c.address?.toLowerCase().includes(s)
+      String(c?.name || '').toLowerCase().includes(s) || 
+      String(c?.cid || '').toLowerCase().includes(s) ||
+      String(c?.email || '').toLowerCase().includes(s) ||
+      String(c?.phone || '').includes(s) ||
+      String(c?.address || '').toLowerCase().includes(s)
     );
   }, [inactiveCustomersRaw, search]);
 

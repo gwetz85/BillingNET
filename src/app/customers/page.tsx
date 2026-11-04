@@ -128,10 +128,11 @@ export default function CustomersPage() {
     if (search) {
       const s = search.toLowerCase();
       list = list.filter(c => 
-        c.name?.toLowerCase().includes(s) || 
-        c.email?.toLowerCase().includes(s) ||
-        c.phone?.includes(s) ||
-        c.modemSnMac?.toLowerCase().includes(s)
+        String(c?.name || '').toLowerCase().includes(s) || 
+        String(c?.email || '').toLowerCase().includes(s) ||
+        String(c?.phone || '').includes(s) ||
+        String(c?.cid || '').toLowerCase().includes(s) ||
+        String(c?.modemSnMac || '').toLowerCase().includes(s)
       );
     }
     return list;

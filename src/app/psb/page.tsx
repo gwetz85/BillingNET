@@ -31,7 +31,7 @@ export default function PSBPage() {
 
   const psbQuery = useMemoFirebase(() => {
     if (!user) return null;
-    return query(collection(db, "psbRequests"), orderBy("createdAt", "desc"));
+    return collection(db, "psbRequests");
   }, [db, user]);
   const { data: psbRequestsRaw, isLoading } = useCollection(psbQuery);
 
@@ -43,13 +43,14 @@ export default function PSBPage() {
 
   const psbRequests = React.useMemo(() => {
     if (!psbRequestsRaw) return [];
-    if (!search) return psbRequestsRaw;
+    const sorted = [...psbRequestsRaw].sort((a, b) => (Number(b?.createdAt) || 0) - (Number(a?.createdAt) || 0));
+    if (!search) return sorted;
     const s = search.toLowerCase();
-    return psbRequestsRaw.filter(p => 
-      p.name?.toLowerCase().includes(s) || 
-      p.phone?.includes(s) || 
-      p.address?.toLowerCase().includes(s) ||
-      p.modemSnMac?.toLowerCase().includes(s)
+    return sorted.filter(p => 
+      String(p?.name || '').toLowerCase().includes(s) || 
+      String(p?.phone || '').includes(s) || 
+      String(p?.address || '').toLowerCase().includes(s) ||
+      String(p?.modemSnMac || '').toLowerCase().includes(s)
     );
   }, [psbRequestsRaw, search]);
 

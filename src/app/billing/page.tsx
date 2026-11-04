@@ -49,13 +49,21 @@ export default function BillingPage() {
   // Queries
   const invoicesQuery = useMemoFirebase(() => {
     if (!user) return null;
-    return query(
-      collection(db, "invoices"), 
-      orderBy("billingPeriod", "desc"),
-      limit(limitCount)
-    );
-  }, [db, user, limitCount]);
-  const { data: invoices, isLoading: invoicesLoading } = useCollection(invoicesQuery);
+    return collection(db, "invoices");
+  }, [db, user]);
+  const { data: invoicesRaw, isLoading: invoicesLoading } = useCollection(invoicesQuery);
+
+  const invoices = React.useMemo(() => {
+    if (!invoicesRaw) return [];
+    return [...invoicesRaw].sort((a, b) => {
+      const pA = String(a?.billingPeriod || '');
+      const pB = String(b?.billingPeriod || '');
+      if (pA && pB && pA !== pB) return pB.localeCompare(pA);
+      const tA = Number(a?.createdAt || a?.updatedAt || 0);
+      const tB = Number(b?.createdAt || b?.updatedAt || 0);
+      return tB - tA;
+    });
+  }, [invoicesRaw]);
 
   const customersQuery = useMemoFirebase(() => {
     if (!user) return null;
@@ -104,11 +112,12 @@ export default function BillingPage() {
     if (search) {
       const s = search.toLowerCase();
       filtered = filtered.filter(inv => {
+        if (!inv) return false;
         const customer = customerMap.get(inv.customerId);
-        return customer?.name?.toLowerCase().includes(s) || 
-               inv.billingPeriod?.includes(s) ||
-               customer?.cid?.toLowerCase().includes(s) ||
-               customer?.phone?.includes(s);
+        return String(customer?.name || '').toLowerCase().includes(s) || 
+               String(inv?.billingPeriod || '').toLowerCase().includes(s) ||
+               String(customer?.cid || '').toLowerCase().includes(s) ||
+               String(customer?.phone || '').includes(s);
       });
     }
 
@@ -184,12 +193,19 @@ export default function BillingPage() {
     setIsReceiptOpen(true);
   };
 
-  const getCustomerName = (id: string) => customerMap.get(id)?.name || "N/A";
-  const getCustomer = (id: string) => customerMap.get(id);
+  const getCustomerName = (id?: string) => {
+    if (!id) return "N/A";
+    const c = customerMap.get(id);
+    return c?.name || c?.nama || "Pelanggan";
+  };
+  const getCustomer = (id?: string) => {
+    if (!id) return null;
+    return customerMap.get(id);
+  };
 
-  const formatWhatsAppNumber = (phone: string) => {
+  const formatWhatsAppNumber = (phone?: string | null) => {
     if (!phone) return "";
-    let cleaned = phone.replace(/[^0-9]/g, '');
+    let cleaned = String(phone).replace(/[^0-9]/g, '');
     if (cleaned.startsWith('0')) cleaned = '62' + cleaned.substring(1);
     return cleaned;
   };

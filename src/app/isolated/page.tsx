@@ -69,15 +69,15 @@ export default function IsolatedPage() {
     if (!search) return isolatedCustomers;
     const s = search.toLowerCase();
     return isolatedCustomers.filter(c => 
-      c.name?.toLowerCase().includes(s) || 
-      c.cid?.toLowerCase().includes(s) ||
-      c.phone?.includes(s)
+      String(c?.name || '').toLowerCase().includes(s) || 
+      String(c?.cid || '').toLowerCase().includes(s) ||
+      String(c?.phone || '').includes(s)
     );
   }, [isolatedCustomers, search]);
 
-  const formatWhatsAppNumber = (phone: string) => {
+  const formatWhatsAppNumber = (phone?: string | null) => {
     if (!phone) return "";
-    let cleaned = phone.replace(/[^0-9]/g, '');
+    let cleaned = String(phone).replace(/[^0-9]/g, '');
     if (cleaned.startsWith('0')) cleaned = '62' + cleaned.substring(1);
     return cleaned;
   };

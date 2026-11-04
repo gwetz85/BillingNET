@@ -52,10 +52,15 @@ export default function UsersManagementPage() {
 
   const usersQuery = useMemoFirebase(() => {
     if (!currentUser || currentUserRole !== 'admin') return null;
-    return query(collection(db, "users"), orderBy("username", "asc"));
+    return collection(db, "users");
   }, [db, currentUser, currentUserRole]);
   
-  const { data: users, isLoading: usersLoading } = useCollection(usersQuery);
+  const { data: usersRaw, isLoading: usersLoading } = useCollection(usersQuery);
+
+  const users = React.useMemo(() => {
+    if (!usersRaw) return [];
+    return [...usersRaw].sort((a, b) => String(a?.username || '').localeCompare(String(b?.username || '')));
+  }, [usersRaw]);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -304,7 +309,9 @@ export default function UsersManagementPage() {
                           <p className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-1.5">
                             {u.username}
                             {isRootAccount && (
-                              <Shield className="h-3.5 w-3.5 text-amber-500 fill-amber-500" title="Akun Super Root" />
+                              <span title="Akun Super Root">
+                                <Shield className="h-3.5 w-3.5 text-amber-500 fill-amber-500" />
+                              </span>
                             )}
                           </p>
                           <p className="text-[10px] text-slate-400 font-mono">UID: {u.id?.substring(0, 10)}...</p>
