@@ -64,13 +64,18 @@ export default function PaymentsPage() {
 
   const payments = React.useMemo(() => {
     if (!paymentsRaw) return [];
+    const getTs = (val: any) => {
+      if (!val) return 0;
+      if (typeof val === 'number') return val;
+      if (typeof val === 'object' && val.seconds !== undefined) return val.seconds * 1000;
+      const parsed = Number(val);
+      return Number.isFinite(parsed) ? parsed : 0;
+    };
     return [...paymentsRaw].sort((a, b) => {
       const pA = String(a?.billingPeriod || '');
       const pB = String(b?.billingPeriod || '');
       if (pA && pB && pA !== pB) return pB.localeCompare(pA);
-      const tA = Number(a?.createdAt || a?.updatedAt || 0);
-      const tB = Number(b?.createdAt || b?.updatedAt || 0);
-      return tB - tA;
+      return getTs(b?.createdAt || b?.updatedAt) - getTs(a?.createdAt || a?.updatedAt);
     });
   }, [paymentsRaw]);
 
@@ -106,7 +111,7 @@ export default function PaymentsPage() {
   const getCustomerName = (id?: string) => {
     if (!id) return "N/A";
     const c = customerMap.get(id);
-    return c?.name || c?.nama || "Pelanggan";
+    return String(c?.name || c?.nama || "Pelanggan");
   };
 
   const formatWhatsAppNumber = (phone?: string | null) => {
@@ -118,7 +123,7 @@ export default function PaymentsPage() {
 
   const generateReminderText = (payment: any, tone: "ramah" | "formal" | "tegas") => {
     const customer = getCustomer(payment?.customerId);
-    const name = customer?.name || "Pelanggan";
+    const name = String(customer?.name || customer?.nama || "Pelanggan");
     const cid = customer?.cid ? ` (CID: ${customer.cid})` : "";
     const amount = (Number(payment?.amount) || 0).toLocaleString('id-ID');
     const period = formatBillingPeriod(payment?.billingPeriod || "");
@@ -366,9 +371,9 @@ export default function PaymentsPage() {
                   <SelectValue placeholder="Pilih Pelanggan" />
                 </SelectTrigger>
                 <SelectContent className="max-h-60 rounded-xl">
-                  {customers?.map(c => (
-                    <SelectItem key={c.id} value={c.id!}>
-                      {c.name} ({c.cid || c.phone || 'Tanpa CID'})
+                  {customers?.filter(c => c && c.id && String(c.id).trim() !== "").map(c => (
+                    <SelectItem key={c.id} value={String(c.id)}>
+                      {c.name || c.nama || 'Pelanggan'} ({c.cid || c.phone || 'Tanpa CID'})
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -436,17 +441,18 @@ export default function PaymentsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filteredPayments?.map((payment) => {
+              {filteredPayments?.map((payment, idx) => {
+                if (!payment) return null;
                 const customer = getCustomer(payment.customerId);
                 const customerName = getCustomerName(payment.customerId);
                 const amount = Number(payment?.amount) || 0;
 
                 return (
-                  <TableRow key={payment.id} className="modern-table-row border-b border-slate-100 dark:border-slate-800/60">
+                  <TableRow key={payment.id || idx} className="modern-table-row border-b border-slate-100 dark:border-slate-800/60">
                     <TableCell className="py-3.5 px-5">
                       <div className="flex items-center gap-3">
                         <div className="h-10 w-10 rounded-2xl bg-primary-50 dark:bg-primary-950/50 text-primary-600 dark:text-primary-400 flex items-center justify-center font-bold text-sm shrink-0 border border-primary-100 dark:border-primary-900/50">
-                          {customerName.charAt(0).toUpperCase()}
+                          {(customerName || "P").charAt(0).toUpperCase()}
                         </div>
                         <div className="space-y-0.5 min-w-0">
                           <p className="font-bold text-sm text-slate-900 dark:text-white truncate">

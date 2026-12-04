@@ -196,7 +196,7 @@ export default function BillingPage() {
   const getCustomerName = (id?: string) => {
     if (!id) return "N/A";
     const c = customerMap.get(id);
-    return c?.name || c?.nama || "Pelanggan";
+    return String(c?.name || c?.nama || "Pelanggan");
   };
   const getCustomer = (id?: string) => {
     if (!id) return null;
@@ -370,10 +370,11 @@ export default function BillingPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filteredInvoices?.map((inv) => {
+              {filteredInvoices?.map((inv, idx) => {
+                if (!inv) return null;
                 const customer = getCustomer(inv.customerId);
                 return (
-                  <TableRow key={inv.id} className="modern-table-row border-b border-slate-100 dark:border-slate-800/60">
+                  <TableRow key={inv.id || idx} className="modern-table-row border-b border-slate-100 dark:border-slate-800/60">
                     <TableCell className="py-3.5 px-5">
                       <div className="flex items-center gap-3">
                         <div className="h-10 w-10 rounded-2xl bg-primary-50 dark:bg-primary-950/50 text-primary-600 dark:text-primary-400 flex items-center justify-center font-bold text-sm shrink-0 border border-primary-100 dark:border-primary-900/50">

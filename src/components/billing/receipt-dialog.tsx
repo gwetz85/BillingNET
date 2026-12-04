@@ -8,7 +8,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
-import { useFirestore, useDoc } from "@/firebase"
+import { useFirestore, useDoc, useUser, useMemoFirebase } from "@/firebase"
 import { doc } from "firebase/firestore"
 import { Printer } from "lucide-react"
 import { format } from "date-fns"
@@ -83,7 +83,7 @@ export const Receipt = ({ invoice, customer, packageName, company }: ReceiptProp
     customer || 
     (invoice?.customer && typeof invoice.customer === "object" ? invoice.customer : null);
 
-  const customerName = (
+  const customerName = String(
     customerObj?.name || 
     customerObj?.nama || 
     customerObj?.fullName || 
@@ -284,11 +284,18 @@ export function ReceiptDialog({
   customer,
   packageName,
 }: ReceiptDialogProps) {
+  const db = useFirestore();
+  const { user } = useUser();
+  const companyProfileRef = useMemoFirebase(
+    () => (user ? doc(db, "settings", "company_profile") : null),
+    [db, user]
+  );
+  const { data: companyProfile } = useDoc(companyProfileRef);
+
   if (!invoice) return null;
 
-  const invoices = Array.isArray(invoice) ? invoice : [invoice];
-  const db = useFirestore();
-  const { data: companyProfile } = useDoc(doc(db, "settings", "company_profile"));
+  const invoices = (Array.isArray(invoice) ? invoice : [invoice]).filter(Boolean);
+  if (invoices.length === 0) return null;
 
   // Specialized printing mechanism via dedicated hidden iframe
   // This guarantees 100% full-page unclipped printing regardless of Dialog overflow
