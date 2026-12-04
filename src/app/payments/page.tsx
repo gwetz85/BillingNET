@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { useFirestore, useCollection, useMemoFirebase, useUser } from "@/firebase"
-import { collection, doc, updateDoc, addDoc } from "firebase/firestore"
+import { collection, doc, updateDoc, addDoc, query, orderBy, limit } from "firebase/firestore"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -33,7 +33,8 @@ import { Badge } from "@/components/ui/badge"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { useAuth } from "@/hooks/use-auth"
 import { cn } from "@/lib/utils"
-import { ReceiptDialog } from "@/components/billing/receipt-dialog"
+import dynamic from "next/dynamic"
+const ReceiptDialog = dynamic(() => import("@/components/billing/receipt-dialog").then(m => m.ReceiptDialog), { ssr: false })
 import { formatBillingPeriod } from "@/lib/format"
 
 export default function PaymentsPage() {
@@ -58,7 +59,7 @@ export default function PaymentsPage() {
   // Queries (fetch collection resiliently; sort client-side in memory to prevent missing index errors)
   const paymentsQuery = useMemoFirebase(() => {
     if (!user) return null;
-    return collection(db, "invoices");
+    return query(collection(db, "invoices"), orderBy("billingPeriod", "desc"), limit(600));
   }, [db, user]);
   const { data: paymentsRaw, isLoading: paymentsLoading } = useCollection(paymentsQuery);
 

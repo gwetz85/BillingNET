@@ -27,7 +27,8 @@ import { useToast } from "@/hooks/use-toast"
 import { Badge } from "@/components/ui/badge"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { useAuth } from "@/hooks/use-auth"
-import { ReceiptDialog } from "@/components/billing/receipt-dialog"
+import dynamic from "next/dynamic"
+const ReceiptDialog = dynamic(() => import("@/components/billing/receipt-dialog").then(m => m.ReceiptDialog), { ssr: false })
 import { cn } from "@/lib/utils"
 
 export default function BillingPage() {
@@ -49,7 +50,7 @@ export default function BillingPage() {
   // Queries
   const invoicesQuery = useMemoFirebase(() => {
     if (!user) return null;
-    return collection(db, "invoices");
+    return query(collection(db, "invoices"), orderBy("billingPeriod", "desc"), limit(600));
   }, [db, user]);
   const { data: invoicesRaw, isLoading: invoicesLoading } = useCollection(invoicesQuery);
 

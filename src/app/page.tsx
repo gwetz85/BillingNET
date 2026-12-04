@@ -24,7 +24,8 @@ import {
 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts"
+import dynamic from "next/dynamic"
+const DonutChart = dynamic(() => import("@/components/dashboard/donut-chart"), { ssr: false, loading: () => <div className="h-[170px] w-[170px] rounded-full bg-slate-100 dark:bg-slate-800 animate-pulse" /> })
 import { format } from "date-fns"
 import { id as localeId } from "date-fns/locale"
 import { Separator } from "@/components/ui/separator"
@@ -298,34 +299,7 @@ export default function DashboardPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 items-center gap-6 my-4">
             {/* Donut Chart */}
             <div className="h-[200px] w-full flex items-center justify-center">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={chartData}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={55}
-                    outerRadius={80}
-                    paddingAngle={4}
-                    dataKey="value"
-                  >
-                    {chartData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
-                    ))}
-                  </Pie>
-                  <Tooltip 
-                    formatter={(value: any, name: any) => [`${value} Pelanggan`, name]}
-                    contentStyle={{ 
-                      borderRadius: '12px', 
-                      backgroundColor: '#0f172a', 
-                      color: '#ffffff', 
-                      border: 'none',
-                      fontSize: '12px',
-                      fontWeight: 'bold'
-                    }} 
-                  />
-                </PieChart>
-              </ResponsiveContainer>
+              <DonutChart data={chartData} />
             </div>
 
             {/* Custom Legend */}

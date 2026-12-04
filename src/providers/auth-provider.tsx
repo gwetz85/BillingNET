@@ -155,7 +155,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       username: cleanUsername,
       email: email,
       role: finalRole,
-      password: pass,
       createdAt: Date.now()
     })
     return userCredential.user
